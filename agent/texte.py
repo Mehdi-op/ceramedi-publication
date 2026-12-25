@@ -3,10 +3,11 @@ import base64
 import io
 import json
 import os
+import time
 
 from PIL import Image
 
-from outils import http
+from outils import ErreurAPI, http
 
 URL = "https://models.github.ai/inference/chat/completions"
 
@@ -15,17 +16,33 @@ def _appel(modele: str, messages: list) -> dict:
     token = os.environ.get("GITHUB_TOKEN")
     if not token:
         raise RuntimeError("GITHUB_TOKEN manquant (fourni automatiquement par GitHub Actions).")
-    r = http("POST", URL, headers={
-        "Authorization": f"Bearer {token}",
-        "Accept": "application/vnd.github+json",
-        "Content-Type": "application/json",
-    }, json={
-        "model": modele,
-        "messages": messages,
-        "temperature": 0.9,
-        "response_format": {"type": "json_object"},
-    })
-    return json.loads(r.json()["choices"][0]["message"]["content"])
+    derniere = None
+    for essai in range(3):
+        try:
+            r = http("POST", URL, headers={
+                "Authorization": f"Bearer {token}",
+                "Accept": "application/json",
+                "Content-Type": "application/json",
+                "X-GitHub-Api-Version": "2022-11-28",
+            }, json={
+                "model": modele,
+                "messages": messages,
+                "temperature": 0.9,
+                "response_format": {"type": "json_object"},
+            })
+            try:
+                contenu = r.json()["choices"][0]["message"]["content"]
+            except (ValueError, KeyError, IndexError, TypeError):
+                raise ErreurAPI(
+                    f"GitHub Models : réponse inattendue (HTTP {r.status_code}, "
+                    f"type {r.headers.get('Content-Type')!r}, {len(r.content)} octets) : {r.text[:400]!r}")
+            contenu = contenu.strip().removeprefix("```json").removeprefix("```").removesuffix("```")
+            return json.loads(contenu)
+        except (ErreurAPI, ValueError) as e:
+            derniere = e
+            print(f"GitHub Models, essai {essai + 1} raté : {e}")
+            time.sleep(10)
+    raise derniere
 
 
 def _systeme(cfg: dict, produits: list) -> str:
