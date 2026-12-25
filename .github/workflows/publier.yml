@@ -71,7 +71,7 @@ jobs:
           rm -f "$f"
 
       - name: Aperçu du mode test
-        if: inputs.mode == 'test'
+        if: always() && inputs.mode == 'test'
         uses: actions/upload-artifact@v4
         with:
           name: apercu
