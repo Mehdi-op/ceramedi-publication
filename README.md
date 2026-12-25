@@ -1,0 +1,123 @@
+# Agent de publication Instagram + TikTok
+
+Publie chaque jour à **18 h (heure de Paris)** un post sur Instagram et TikTok pour une activité de
+**matières premières céramiques** (pâtes plastiques, poudres atomisées pour coulage).
+
+- **Vraie photo en priorité** : s'il reste une photo dans `photos/a_publier/`, elle est publiée.
+- **Sinon, visuel IA réaliste** (Pollinations.ai) sur un produit du catalogue, en alternant les types de posts.
+- Légende et hashtags rédigés par l'IA (GitHub Models). Pour une photo, l'IA regarde l'image.
+- Instagram : image 4:5. TikTok : vidéo de 8 s, 9:16, avec léger zoom.
+- Tout tourne gratuitement sur GitHub Actions, PC éteint.
+
+## Fonctionnement au quotidien
+
+| Je veux… | Je fais… |
+|---|---|
+| Publier une vraie photo | Je la dépose dans `photos/a_publier/` (app GitHub ou site). Optionnel : une note `.txt` du même nom. |
+| Choisir l'ordre des photos | Je préfixe les noms : `01_...`, `02_...` (ordre alphabétique). |
+| Ajouter / changer un produit | J'édite `produits.yaml`. `actif: false` pour le mettre de côté. |
+| Changer le ton, les hashtags, l'heure | J'édite `config.yaml`. |
+| Mettre l'agent en pause | `actif: false` dans `config.yaml`. |
+| Voir un aperçu sans publier | Onglet **Actions** → *Publier le post du jour* → *Run workflow* → mode `test`, puis télécharger l'artefact **apercu**. |
+| Publier tout de suite | Même chose avec le mode `publier`. |
+| Voir ce qui a été publié | `data/historique.json` et l'onglet **Actions**. |
+
+Les photos publiées sont rangées dans `photos/publiees/` et ne repartent jamais. En cas d'échec,
+GitHub envoie un e-mail.
+
+> **Le dépôt est public.** Les photos y sont visibles avant publication. Pas de prix, clients ou documents,
+> et désactivez la localisation des photos sur le téléphone.
+
+### Règles de contenu
+- L'IA a pour consigne de **ne jamais inventer** de chiffres ou de caractéristiques. Ajoutez les
+  informations vérifiées dans le champ `infos` de `produits.yaml` pour des posts plus précis.
+- Les visuels IA portent la mention « Visuel d'illustration généré par IA » et sont déclarés comme
+  contenu IA sur TikTok. Sur Instagram, vous pouvez aussi activer l'étiquette « Info IA » à la main.
+
+---
+
+## Installation (une seule fois, environ 1 h)
+
+### 1. Le dépôt GitHub
+1. Créez un compte sur github.com si besoin, puis un dépôt **public** (ex. `publication-ceramique`).
+2. Envoyez-y tous les fichiers de ce dossier.
+3. Relisez `config.yaml` et `produits.yaml` (déjà remplis avec les 6 produits de ceramedi.com).
+
+### 2. Instagram
+1. Passez votre compte Instagram en **professionnel** (ou créateur) : Paramètres → Type de compte.
+2. Sur **developers.facebook.com**, créez une app → cas d'usage
+   « Gérer les messages et le contenu sur Instagram ».
+3. Dans *Configuration de l'API avec connexion Instagram* : ajoutez votre compte Instagram
+   (rôle **Testeur Instagram**, à accepter depuis l'app Instagram → Paramètres → Apps et sites web),
+   puis cliquez sur **Générer un token**.
+   Autorisations nécessaires : `instagram_business_basic`, `instagram_business_content_publish`.
+4. Gardez ce token : c'est le secret `IG_TOKEN`. Il dure 60 jours et l'agent le prolonge à chaque
+   publication. Aucune validation par Meta n'est nécessaire pour publier sur votre propre compte.
+
+### 3. TikTok
+1. Sur **developers.tiktok.com**, créez une app. Ajoutez les produits **Login Kit** et
+   **Content Posting API** (activez *Direct Post*). Scopes : `user.info.basic`, `video.publish`.
+2. Dans Login Kit, déclarez une **Redirect URI** en `https://` (n'importe quelle page à vous,
+   ou même une page qui n'existe pas : on ne lira que l'adresse).
+3. Utilisez le mode **Sandbox** et ajoutez votre compte TikTok comme *target user*.
+4. Notez le **Client key** et le **Client secret**.
+5. Sur votre PC :
+   ```
+   pip install requests
+   python installation/tiktok_auth.py
+   ```
+   Le script affiche le **refresh token** (valable un an, renouvelé à chaque publication).
+
+**Limite TikTok :** tant que l'app n'a pas passé l'audit TikTok, les vidéos sont publiées en
+**privé** (visibles par vous seul) et le restent ensuite. Après l'audit, passez
+`confidentialite: PUBLIC_TO_EVERYONE` dans `config.yaml`.
+
+### 4. Le token GitHub pour renouveler les secrets
+Les tokens Instagram et TikTok changent : l'agent doit pouvoir mettre à jour les secrets.
+1. GitHub → Settings (du compte) → Developer settings → **Fine-grained tokens** → Generate.
+2. Accès : uniquement ce dépôt. Permission : **Secrets → Read and write**. Durée : 1 an (à renouveler).
+
+### 5. Les secrets du dépôt
+Dépôt → Settings → Secrets and variables → Actions → **New repository secret** :
+
+| Nom | Valeur |
+|---|---|
+| `IG_TOKEN` | token Instagram (étape 2) |
+| `TIKTOK_CLIENT_KEY` | client key TikTok |
+| `TIKTOK_CLIENT_SECRET` | client secret TikTok |
+| `TIKTOK_REFRESH_TOKEN` | refresh token (étape 3) |
+| `GH_PAT` | token GitHub (étape 4) |
+| `POLLINATIONS_TOKEN` | optionnel : token gratuit pollinations.ai, retire filigrane et limites |
+
+### 6. Premiers essais
+1. Onglet **Actions** → activez les workflows si GitHub le demande.
+2. Lancez *Publier le post du jour* en mode **test** plusieurs fois et relisez les aperçus.
+3. Lancez-le une fois en mode **publier** et vérifiez sur Instagram et TikTok.
+4. Ensuite, il tourne seul tous les jours à 18 h.
+
+---
+
+## Détails techniques
+
+```
+config.yaml              réglages (ton, heure, hashtags, confidentialité TikTok)
+produits.yaml            catalogue, évolutif
+photos/a_publier/        file d'attente des vraies photos
+photos/publiees/         photos déjà publiées
+medias/                  images publiées sur Instagram (URL publique lue par Instagram)
+data/historique.json     historique des posts (évite les répétitions)
+agent/main.py            orchestration
+agent/texte.py           rédaction (GitHub Models)
+agent/visuels.py         image IA, recadrages, vidéo ffmpeg
+agent/instagram.py       API Instagram
+agent/tiktok.py          Content Posting API TikTok
+installation/tiktok_auth.py   obtention du refresh token TikTok
+.github/workflows/publier.yml planification
+```
+
+- Le workflow démarre à 16 h et 17 h UTC pour suivre l'heure d'été et d'hiver ; le script ne publie
+  qu'une fois par jour, à partir de 18 h à Paris. Les tâches planifiées de GitHub peuvent avoir
+  quelques minutes de retard.
+- Si un seul des deux réseaux échoue, l'autre est quand même publié et l'échec est noté dans
+  l'historique.
+- Limite Instagram : 100 publications par API sur 24 h glissantes.

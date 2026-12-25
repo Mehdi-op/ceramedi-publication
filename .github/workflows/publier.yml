@@ -1,0 +1,76 @@
+name: Publier le post du jour
+
+on:
+  schedule:
+    # GitHub compte en UTC : 16 h UTC = 18 h l'été, 17 h UTC = 18 h l'hiver.
+    # Le script ne publie qu'une fois par jour, à partir de 18 h heure de Paris.
+    - cron: "0 16 * * *"
+    - cron: "0 17 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "test = aperçu sans publier ; publier = publier maintenant"
+        type: choice
+        options: [test, publier]
+        default: test
+
+permissions:
+  contents: write   # enregistrer l'image et l'historique
+  models: read      # GitHub Models
+
+concurrency:
+  group: publication
+  cancel-in-progress: false
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Installer ffmpeg et les dépendances
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install -r requirements.txt
+
+      - name: Lancer l'agent
+        working-directory: agent
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TEST: ${{ inputs.mode == 'test' && '1' || '0' }}
+          FORCE: ${{ inputs.mode == 'publier' && '1' || '0' }}
+          FICHIER_SECRETS: ${{ runner.temp }}/secrets.env
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+          TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+          TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
+          POLLINATIONS_TOKEN: ${{ secrets.POLLINATIONS_TOKEN }}
+        run: |
+          git config user.name "agent-publication"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python main.py
+
+      - name: Enregistrer les tokens renouvelés
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+        run: |
+          f="$RUNNER_TEMP/secrets.env"
+          [ -f "$f" ] || exit 0
+          while IFS='=' read -r nom valeur; do
+            printf '%s' "$valeur" | gh secret set "$nom" --repo "$GITHUB_REPOSITORY"
+          done < "$f"
+          rm -f "$f"
+
+      - name: Aperçu du mode test
+        if: inputs.mode == 'test'
+        uses: actions/upload-artifact@v4
+        with:
+          name: apercu
+          path: sortie/

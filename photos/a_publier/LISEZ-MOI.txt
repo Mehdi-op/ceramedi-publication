@@ -1,0 +1,9 @@
+Déposez ici les photos à publier (jpg, png, heic).
+Elles sont publiées dans l'ordre alphabétique : préfixez-les par une date
+ou un numéro pour choisir l'ordre (ex. 2027-01-05_kaolin.jpg).
+
+Note optionnelle : un fichier texte du même nom (ex. 2027-01-05_kaolin.txt)
+contenant une précision, par exemple « Pâte grès, pain de 10 kg ».
+
+Avant d'envoyer depuis le téléphone, désactivez la localisation des photos :
+le dépôt est public.

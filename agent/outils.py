@@ -1,0 +1,66 @@
+"""Fonctions communes : chemins, lecture des fichiers, appels HTTP sans fuite de token."""
+import json
+import os
+import subprocess
+from pathlib import Path
+
+import requests
+import yaml
+
+RACINE = Path(__file__).resolve().parent.parent
+HISTORIQUE = RACINE / "data" / "historique.json"
+
+
+class ErreurAPI(Exception):
+    pass
+
+
+def charger_yaml(nom: str) -> dict:
+    with open(RACINE / nom, encoding="utf-8") as f:
+        return yaml.safe_load(f) or {}
+
+
+def charger_historique() -> list:
+    if HISTORIQUE.exists():
+        return json.loads(HISTORIQUE.read_text(encoding="utf-8") or "[]")
+    return []
+
+
+def enregistrer_historique(hist: list) -> None:
+    HISTORIQUE.parent.mkdir(parents=True, exist_ok=True)
+    HISTORIQUE.write_text(json.dumps(hist, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def http(methode: str, url: str, *, attendu=(200,), **kwargs) -> requests.Response:
+    """Requête HTTP dont les erreurs ne recopient jamais l'URL (qui peut contenir un token)."""
+    kwargs.setdefault("timeout", 120)
+    try:
+        r = requests.request(methode, url, **kwargs)
+    except requests.RequestException as e:
+        raise ErreurAPI(f"{methode} {url.split('?')[0]} : {type(e).__name__}") from None
+    if r.status_code not in attendu:
+        raise ErreurAPI(f"{methode} {url.split('?')[0]} : HTTP {r.status_code} {r.text[:500]}")
+    return r
+
+
+def enregistrer_secret(nom: str, valeur: str) -> None:
+    """Masque la valeur dans les journaux et la note pour l'étape qui met à jour les secrets GitHub."""
+    print(f"::add-mask::{valeur}")
+    fichier = os.environ.get("FICHIER_SECRETS")
+    if fichier:
+        with open(fichier, "a", encoding="utf-8") as f:
+            f.write(f"{nom}={valeur}\n")
+
+
+def git(*args: str) -> str:
+    return subprocess.run(["git", *args], cwd=RACINE, check=True,
+                          capture_output=True, text=True).stdout.strip()
+
+
+def commit_push(message: str) -> str:
+    """Commit de tout ce qui a changé, push, et renvoie le SHA du commit."""
+    git("add", "-A")
+    if git("status", "--porcelain"):
+        git("commit", "-m", message)
+        git("push")
+    return git("rev-parse", "HEAD")

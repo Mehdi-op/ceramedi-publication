@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.env
+sortie/
+.venv/
+discussion-instagram-tiktok-agent.md
