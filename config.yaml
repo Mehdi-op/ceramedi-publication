@@ -39,6 +39,17 @@ images:
   gemini_modeles: [gemini-2.5-flash-image]
   cloudflare_modele: "@cf/black-forest-labs/flux-1-schnell"
 
+# Nombre d'images IA par post (1 à 10). Au-delà de 1 : diaporama sur TikTok,
+# carrousel sur Instagram. Pour les vraies photos, un DOSSIER dans photos/a_publier/
+# fait la même chose.
+nb_images_ia: 1
+
+video:
+  duree_image_seule: 8     # secondes, quand il n'y a qu'une image
+  duree_par_image: 3       # secondes par image dans un diaporama
+  transition: 0.6          # durée du fondu enchaîné entre deux images
+  volume_musique: 0.8      # 1 = volume d'origine du morceau
+
 # Phrase ajoutée à la légende quand le visuel est généré par IA.
 mention_ia: "Visuel d'illustration généré par IA."
 

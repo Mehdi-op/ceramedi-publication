@@ -25,12 +25,26 @@ from outils import (RACINE, annoter_erreur, charger_historique, charger_yaml,
 
 A_PUBLIER = RACINE / "photos" / "a_publier"
 PUBLIEES = RACINE / "photos" / "publiees"
+MUSIQUES = RACINE / "musiques"
 
 
-def prochaine_photo() -> Path | None:
-    photos = sorted(p for p in A_PUBLIER.glob("*") if p.suffix.lower() in visuels.EXTENSIONS)
-    return photos[0] if photos else None
+def _est_image(p: Path) -> bool:
+    return p.is_file() and p.suffix.lower() in visuels.EXTENSIONS
 
+
+def prochaines_photos() -> tuple[Path, list, str] | None:
+    """Prochain élément de photos/a_publier/ : une photo seule, ou un dossier = une série publiée ensemble.
+    Renvoie (élément, liste des photos, note)."""
+    for element in sorted(A_PUBLIER.iterdir(), key=lambda p: p.name.lower()):
+        if _est_image(element):
+            note = element.with_suffix(".txt")
+            return element, [element], note.read_text(encoding="utf-8").strip() if note.exists() else ""
+        if element.is_dir():
+            photos = sorted((p for p in element.iterdir() if _est_image(p)), key=lambda p: p.name.lower())
+            if photos:
+                notes = [n.read_text(encoding="utf-8").strip() for n in sorted(element.glob("*.txt"))]
+                return element, photos, "\n".join(notes)
+    return None
 
 def produit_le_moins_recent(produits: list, hist: list) -> dict:
     def dernier_passage(p):
@@ -64,41 +78,53 @@ def main() -> int:
         print("Aucun produit actif dans produits.yaml.")
         return 1
 
-    # 1. Contenu : vraie photo s'il en reste, sinon visuel IA réaliste
-    photo = prochaine_photo()
-    fournisseur_image = None
-    if photo:
+    # 1. Contenu : vraies photos s'il en reste, sinon visuels IA réalistes
+    suivant = prochaines_photos()
+    fournisseurs_image = []
+    if suivant:
         source = "photo"
-        print(f"Vraie photo : {photo.name}")
-        image = visuels.ouvrir_photo(photo)
-        note_fichier = photo.with_suffix(".txt")
-        note = note_fichier.read_text(encoding="utf-8").strip() if note_fichier.exists() else ""
-        contenu = texte.depuis_photo(cfg, produits, image, note, hist)
+        element, fichiers, note = suivant
+        print(f"Vraie(s) photo(s) : {element.name} ({len(fichiers)} image(s))")
+        images = [visuels.ouvrir_photo(f) for f in fichiers]
+        contenu = texte.depuis_photos(cfg, produits, images, note, hist)
         produit_nom, pilier = contenu.get("produit"), "photo"
     else:
-        source = "ia"
+        source, element = "ia", None
         nb_ia = sum(1 for h in hist if h.get("source") == "ia")
         pilier = cfg["piliers"][nb_ia % len(cfg["piliers"])]
         produit = produit_le_moins_recent(produits, hist)
         produit_nom = produit["nom"]
-        print(f"Visuel IA : {pilier} / {produit_nom}")
-        contenu = texte.depuis_ia(cfg, produits, produit, pilier, hist)
-        image, fournisseur_image = visuels.generer_image_ia(contenu["prompt_image"], contenu.get("couleur_image", ""), cfg.get("images"))
+        nb_images = max(1, min(int(cfg.get("nb_images_ia", 1)), 10))
+        print(f"Visuel IA : {pilier} / {produit_nom} ({nb_images} image(s))")
+        contenu = texte.depuis_ia(cfg, produits, produit, pilier, hist, nb_images)
+        images = []
+        for prompt in contenu["prompts_image"]:
+            img, fournisseur = visuels.generer_image_ia(prompt, contenu.get("couleur_image", ""), cfg.get("images"))
+            images.append(img)
+            fournisseurs_image.append(fournisseur)
 
     legende, titre_tiktok = texte.assembler(cfg, contenu, source)
     print(f"Sujet : {contenu.get('sujet')}\n\n{legende}\n")
 
-    # 2. Visuels
+    # 2. Visuels : images 4:5 pour Instagram, vidéo 9:16 pour TikTok
     temp = Path(tempfile.mkdtemp())
     dossier = RACINE / ("sortie" if test else "medias")
-    image_ig = visuels.enregistrer_jpeg(visuels.format_instagram(image), dossier / f"{aujourdhui}.jpg")
-    image_tk = visuels.enregistrer_jpeg(visuels.format_tiktok(image), temp / "tiktok.jpg")
-    video = visuels.creer_video(image_tk, (dossier if test else temp) / f"{aujourdhui}.mp4")
-
+    images_ig, images_tk = [], []
+    for i, img in enumerate(images, 1):
+        suffixe = "" if len(images) == 1 else f"_{i}"
+        images_ig.append(visuels.enregistrer_jpeg(visuels.format_instagram(img), dossier / f"{aujourdhui}{suffixe}.jpg"))
+        images_tk.append(visuels.enregistrer_jpeg(visuels.format_tiktok(img), temp / f"tiktok{suffixe}.jpg"))
+    musique = visuels.choisir_musique(MUSIQUES, [h.get("musique") for h in hist if h.get("musique")])
+    print(f"Musique : {musique.name if musique else 'aucune (dossier musiques/ vide)'}")
+    video = visuels.creer_video(images_tk, (dossier if test else temp) / f"{aujourdhui}.mp4",
+                                musique, cfg.get("video"))
     if test:
         apercu = legende
-        if contenu.get("prompt_image"):
-            apercu += f"\n\n---\nImage : {fournisseur_image}\nPrompt de l'image : {contenu['prompt_image']}\nCouleurs : {contenu.get('couleur_image')}"
+        apercu += f"\n\n---\nMusique : {musique.name if musique else 'aucune'}"
+        if source == "ia":
+            apercu += f"\nImages : {', '.join(fournisseurs_image)}\nCouleurs : {contenu.get('couleur_image')}"
+            for i, prompt in enumerate(contenu["prompts_image"], 1):
+                apercu += f"\nPrompt {i} : {prompt}"
         (dossier / f"{aujourdhui}.txt").write_text(apercu, encoding="utf-8")
         print(f"Mode test : aperçu dans {dossier}. Rien n'a été publié.")
         return 0
@@ -106,22 +132,24 @@ def main() -> int:
     # 3. Mise en ligne de l'image pour qu'Instagram puisse la lire
     sha = commit_push(f"Média du {aujourdhui}")
     depot = os.environ["GITHUB_REPOSITORY"]
-    image_url = f"https://raw.githubusercontent.com/{depot}/{sha}/medias/{image_ig.name}"
-    for _ in range(12):
-        if requests.head(image_url, timeout=30).status_code == 200:
-            break
-        time.sleep(5)
+    images_url = [f"https://raw.githubusercontent.com/{depot}/{sha}/medias/{f.name}" for f in images_ig]
+    for url in images_url:
+        for _ in range(12):
+            if requests.head(url, timeout=30).status_code == 200:
+                break
+            time.sleep(5)
 
     # 4. Publication, chaque réseau indépendamment
     resultat = {"date": aujourdhui, "heure": f"{maintenant:%H:%M}", "source": source,
                 "pilier": pilier, "produit": produit_nom, "sujet": contenu.get("sujet"),
-                "photo": photo.name if photo else None, "image_ia": fournisseur_image, "media": f"medias/{image_ig.name}"}
+                "photo": element.name if element else None, "images_ia": fournisseurs_image or None,
+                "musique": musique.name if musique else None, "medias": [f"medias/{f.name}" for f in images_ig]}
     erreurs = []
 
     try:
         token = instagram.rafraichir(os.environ["IG_TOKEN"])
         enregistrer_secret("IG_TOKEN", token)
-        resultat["instagram"] = instagram.publier(token, image_url, legende)
+        resultat["instagram"] = instagram.publier(token, images_url, legende)
         print(f"Instagram : publié ({resultat['instagram']})")
     except Exception as e:
         traceback.print_exc()
@@ -146,9 +174,10 @@ def main() -> int:
 
     # 5. Historique et rangement de la photo
     resultat["publie"] = len(erreurs) < 2
-    if photo and resultat["publie"]:
+    if element and resultat["publie"]:
         PUBLIEES.mkdir(parents=True, exist_ok=True)
-        for f in (photo, photo.with_suffix(".txt")):
+        a_ranger = [element] if element.is_dir() else [element, element.with_suffix(".txt")]
+        for f in a_ranger:
             if f.exists():
                 shutil.move(str(f), PUBLIEES / f.name)
     hist.append(resultat)

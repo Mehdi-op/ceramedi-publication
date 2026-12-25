@@ -6,7 +6,8 @@ Publie chaque jour à **18 h (heure de Paris)** un post sur Instagram et TikTok 
 - **Vraie photo en priorité** : s'il reste une photo dans `photos/a_publier/`, elle est publiée.
 - **Sinon, visuel IA réaliste** (Gemini, sinon Cloudflare ou Pollinations) sur un produit du catalogue, en alternant les types de posts.
 - Légende et hashtags rédigés par l'IA (Google Gemini, gratuit). Pour une photo, l'IA regarde l'image.
-- Instagram : image 4:5. TikTok : vidéo de 8 s, 9:16, avec léger zoom.
+- Instagram : image 4:5, ou carrousel s'il y a plusieurs images. TikTok : vidéo 9:16 avec zoom lent,
+  ou diaporama avec fondus enchaînés, et musique de fond.
 - Tout tourne gratuitement sur GitHub Actions, PC éteint.
 
 ## Fonctionnement au quotidien
@@ -14,6 +15,9 @@ Publie chaque jour à **18 h (heure de Paris)** un post sur Instagram et TikTok 
 | Je veux… | Je fais… |
 |---|---|
 | Publier une vraie photo | Je la dépose dans `photos/a_publier/` (app GitHub ou site). Optionnel : une note `.txt` du même nom. |
+| Publier plusieurs photos ensemble | Je les mets dans un **dossier** dans `photos/a_publier/` (ex. `03_atelier/`), avec une note `.txt` optionnelle. Carrousel sur Instagram, diaporama sur TikTok. |
+| Plusieurs images IA par post | `nb_images_ia: 3` dans `config.yaml`. |
+| Ajouter de la musique | Je dépose des morceaux **libres de droits (CC0)** dans `musiques/`. Voir `musiques/LISEZ-MOI.txt`. |
 | Choisir l'ordre des photos | Je préfixe les noms : `01_...`, `02_...` (ordre alphabétique). |
 | Ajouter / changer un produit | J'édite `produits.yaml`. `actif: false` pour le mettre de côté. |
 | Changer le ton, les hashtags, l'heure | J'édite `config.yaml`. |

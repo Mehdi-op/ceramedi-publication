@@ -75,20 +75,27 @@ def _derniers_sujets(hist: list, n: int = 30) -> str:
     return "\n".join(f"- {s}" for s in sujets) or "(aucun)"
 
 
-def depuis_ia(cfg: dict, produits: list, produit: dict, pilier: str, hist: list) -> dict:
+def depuis_ia(cfg: dict, produits: list, produit: dict, pilier: str, hist: list, nb_images: int = 1) -> dict:
+    if nb_images > 1:
+        consigne_nb = f"""- Il faut {nb_images} images qui s'enchaînent dans une vidéo : {nb_images} plans différents
+  du même sujet (par exemple gros plan sur la matière, matière en cours de travail avec des mains
+  sans visage, pièce finie), cohérents entre eux (même lieu, même lumière)."""
+    else:
+        consigne_nb = "- Une seule image."
     consigne = f"""Prépare le post du jour.
 Type de post : {pilier}
 Produit mis en avant : {produit['nom']} ({produit.get('categorie', '')})
 Aspect de la matière crue : {produit.get('visuel', '')}
 Couleur des pièces après cuisson : {produit.get('couleur_apres_cuisson', 'non indiquée')}
 
-Consignes pour l'image :
-- Si le post présente un produit, montre la MATIÈRE elle-même telle qu'elle est vendue
-  (pastille de pâte crue, sac ou coupelle de poudre), pas un objet fini.
+Consignes pour les images :
+{consigne_nb}
+- Si le post présente un produit, la première image montre la MATIÈRE elle-même telle qu'elle
+  est vendue (pastille de pâte crue, sac ou coupelle de poudre).
 - Matière crue : respecte exactement l'aspect de la matière crue ci-dessus.
 - Pièce cuite (objet fini) : sa couleur est EXACTEMENT la couleur après cuisson ci-dessus.
   Aucune autre couleur de terre (pas de terre cuite orange ou rouge, sauf si c'est la couleur indiquée).
-- Une scène simple et crédible, un seul sujet principal.
+- Scènes simples et crédibles, un seul sujet principal par image.
 
 Sujets déjà publiés, à ne pas répéter :
 {_derniers_sujets(hist)}
@@ -96,26 +103,35 @@ Sujets déjà publiés, à ne pas répéter :
 Réponds avec ce JSON :
 {{
   "sujet": "résumé du post en une phrase",
-  "prompt_image": "description EN ANGLAIS (60 mots maximum) d'une photo réaliste : sujet précis avec sa couleur exacte, matière, lieu, lumière naturelle, cadrage vertical. Pas de texte, pas de logo, pas de visage.",
-  "couleur_image": "contrainte de couleur EN ANGLAIS, courte, tirée du produit : couleur de la matière crue et/ou couleur après cuisson selon ce que montre l'image, plus les couleurs à exclure",
+  "prompts_image": ["{nb_images} description(s) EN ANGLAIS (60 mots maximum chacune) d'une photo réaliste : sujet précis avec sa couleur exacte, matière, lieu, lumière naturelle, cadrage vertical. Pas de texte, pas de logo, pas de visage."],
+  "couleur_image": "contrainte de couleur EN ANGLAIS, courte, tirée du produit : couleur de la matière crue et/ou couleur après cuisson, plus les couleurs à exclure",
   "legende": "...",
   "hashtags": ["#...", "..."]
 }}"""
-    return _appel(cfg["ia"], [
+    contenu = _appel(cfg["ia"], [
         {"role": "system", "content": _systeme(cfg, produits)},
         {"role": "user", "content": consigne},
     ])
+    prompts = contenu.get("prompts_image") or [contenu.get("prompt_image", "")]
+    if isinstance(prompts, str):
+        prompts = [prompts]
+    contenu["prompts_image"] = [p for p in prompts if p][:nb_images] or [contenu.get("sujet", "")]
+    return contenu
 
 
-def depuis_photo(cfg: dict, produits: list, image: Image.Image, note: str, hist: list) -> dict:
+def _data_uri(image: Image.Image) -> str:
     petite = image.copy()
     petite.thumbnail((1024, 1024))
     tampon = io.BytesIO()
     petite.convert("RGB").save(tampon, "JPEG", quality=85)
-    data_uri = "data:image/jpeg;base64," + base64.b64encode(tampon.getvalue()).decode()
+    return "data:image/jpeg;base64," + base64.b64encode(tampon.getvalue()).decode()
 
-    consigne = f"""Voici une vraie photo prise par l'entreprise. Rédige le post qui l'accompagne.
-Note de l'entreprise sur la photo : {note or "(aucune)"}
+
+def depuis_photos(cfg: dict, produits: list, images: list, note: str, hist: list) -> dict:
+    plusieurs = len(images) > 1
+    consigne = f"""Voici {"une série de " + str(len(images)) + " vraies photos" if plusieurs else "une vraie photo"} prise(s) par l'entreprise.
+{"Elles seront publiées ensemble (carrousel Instagram et diaporama TikTok). " if plusieurs else ""}Rédige le post qui l'accompagne.
+Note de l'entreprise : {note or "(aucune)"}
 Décris uniquement ce qui est réellement visible ; appuie-toi sur la note pour identifier le produit.
 
 Sujets déjà publiés, à ne pas répéter :
@@ -128,14 +144,12 @@ Réponds avec ce JSON :
   "legende": "...",
   "hashtags": ["#...", "..."]
 }}"""
+    parts = [{"type": "text", "text": consigne}]
+    parts += [{"type": "image_url", "image_url": {"url": _data_uri(img)}} for img in images[:10]]
     return _appel(cfg["ia"], [
         {"role": "system", "content": _systeme(cfg, produits)},
-        {"role": "user", "content": [
-            {"type": "text", "text": consigne},
-            {"type": "image_url", "image_url": {"url": data_uri}},
-        ]},
+        {"role": "user", "content": parts},
     ])
-
 
 def assembler(cfg: dict, contenu: dict, source: str) -> tuple[str, str]:
     """Renvoie (légende Instagram, titre TikTok)."""

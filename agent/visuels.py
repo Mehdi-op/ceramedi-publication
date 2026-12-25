@@ -136,19 +136,66 @@ def enregistrer_jpeg(img: Image.Image, chemin: Path) -> Path:
     return chemin
 
 
-def creer_video(image: Path, sortie: Path, duree: int = 8) -> Path:
-    """Vidéo 9:16 avec léger zoom avant et piste audio muette."""
-    images = duree * 30
-    filtre = (f"[0:v]scale=2160:3840,zoompan=z='min(zoom+0.0006,1.15)':d={images}:"
-              f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=30,format=yuv420p[v]")
-    subprocess.run([
-        "ffmpeg", "-y", "-loglevel", "error",
-        "-loop", "1", "-i", str(image),
-        "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo",
-        "-filter_complex", filtre, "-map", "[v]", "-map", "1:a",
-        "-t", str(duree), "-c:v", "libx264", "-preset", "medium", "-crf", "20",
-        "-pix_fmt", "yuv420p", "-color_range", "tv",
-        "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart",
-        str(sortie),
-    ], check=True)
+MUSIQUES = {".mp3", ".m4a", ".aac", ".wav", ".ogg", ".flac"}
+
+
+def choisir_musique(dossier: Path, deja_utilisees: list) -> Path | None:
+    """Une musique au hasard, en évitant les plus récemment utilisées."""
+    pistes = sorted(p for p in dossier.glob("*") if p.suffix.lower() in MUSIQUES) if dossier.exists() else []
+    if not pistes:
+        return None
+    recentes = set(deja_utilisees[-max(0, len(pistes) - 1):]) if len(pistes) > 1 else set()
+    candidates = [p for p in pistes if p.name not in recentes] or pistes
+    return random.choice(candidates)
+
+
+def creer_video(images: list, sortie: Path, musique: Path | None = None, cfg_video: dict | None = None) -> Path:
+    """Vidéo 9:16 : une image (zoom lent) ou un diaporama avec fondus enchaînés, avec musique ou piste muette."""
+    cfg_video = cfg_video or {}
+    fps = 30
+    n = len(images)
+    transition = float(cfg_video.get("transition", 0.6)) if n > 1 else 0.0
+    duree_img = float(cfg_video.get("duree_image_seule", 8)) if n == 1 else float(cfg_video.get("duree_par_image", 3))
+    total = n * duree_img - (n - 1) * transition
+    images_par_plan = int(round(duree_img * fps))
+
+    cmd = ["ffmpeg", "-y", "-loglevel", "error"]
+    for img in images:
+        cmd += ["-i", str(img)]
+    if musique:
+        cmd += ["-stream_loop", "-1", "-i", str(musique)]
+    else:
+        cmd += ["-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo"]
+
+    filtres = []
+    vitesse = 0.15 / images_par_plan  # 15 % de zoom sur la durée du plan
+    for i in range(n):
+        if i % 2 == 0:   # zoom avant
+            z = f"min(1+{vitesse:.6f}*on,1.15)"
+        else:            # zoom arrière
+            z = f"max(1.15-{vitesse:.6f}*on,1)"
+        filtres.append(
+            f"[{i}:v]scale=2160:3840,zoompan=z='{z}':d={images_par_plan}:"
+            f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps={fps},"
+            f"setsar=1,format=yuv420p[v{i}]")
+    precedent = "v0"
+    for i in range(1, n):
+        decalage = i * (duree_img - transition)
+        filtres.append(f"[{precedent}][v{i}]xfade=transition=fade:duration={transition}:offset={decalage:.3f}[x{i}]")
+        precedent = f"x{i}"
+
+    a = n  # index de l'entrée audio
+    if musique:
+        volume = float(cfg_video.get("volume_musique", 0.8))
+        fondu = min(1.5, total / 4)
+        filtres.append(f"[{a}:a]atrim=0:{total:.3f},asetpts=PTS-STARTPTS,volume={volume},"
+                       f"afade=t=in:d=0.5,afade=t=out:st={total - fondu:.3f}:d={fondu:.3f}[a]")
+    else:
+        filtres.append(f"[{a}:a]atrim=0:{total:.3f}[a]")
+
+    cmd += ["-filter_complex", ";".join(filtres), "-map", f"[{precedent}]", "-map", "[a]",
+            "-t", f"{total:.3f}", "-c:v", "libx264", "-preset", "medium", "-crf", "20",
+            "-pix_fmt", "yuv420p", "-color_range", "tv", "-r", str(fps),
+            "-c:a", "aac", "-b:a", "160k", "-ar", "44100", "-ac", "2", "-movflags", "+faststart", str(sortie)]
+    subprocess.run(cmd, check=True)
     return sortie

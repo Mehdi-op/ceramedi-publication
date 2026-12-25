@@ -1,0 +1,13 @@
+Déposez ici les musiques de fond des vidéos TikTok (mp3, m4a, wav, ogg...).
+L'agent en choisit une au hasard à chaque post, en évitant de répéter les dernières,
+la coupe à la durée de la vidéo et ajoute un fondu au début et à la fin.
+Dossier vide = vidéo sans son.
+
+IMPORTANT : utilisez uniquement des musiques que vous avez le droit de publier ET de
+partager (le dépôt est public, les fichiers y sont téléchargeables) :
+- musiques du domaine public / licence CC0, par exemple freepd.com ;
+- ou vos propres compositions.
+Évitez les morceaux du commerce : TikTok coupe le son ou supprime la vidéo.
+Les sons de la bibliothèque TikTok ne sont pas utilisables via l'API.
+
+Gardez des fichiers légers (moins de 5 Mo chacun).
