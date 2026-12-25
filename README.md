@@ -5,7 +5,7 @@ Publie chaque jour à **18 h (heure de Paris)** un post sur Instagram et TikTok 
 
 - **Vraie photo en priorité** : s'il reste une photo dans `photos/a_publier/`, elle est publiée.
 - **Sinon, visuel IA réaliste** (Pollinations.ai) sur un produit du catalogue, en alternant les types de posts.
-- Légende et hashtags rédigés par l'IA (GitHub Models). Pour une photo, l'IA regarde l'image.
+- Légende et hashtags rédigés par l'IA (Google Gemini, gratuit). Pour une photo, l'IA regarde l'image.
 - Instagram : image 4:5. TikTok : vidéo de 8 s, 9:16, avec léger zoom.
 - Tout tourne gratuitement sur GitHub Actions, PC éteint.
 
@@ -43,7 +43,13 @@ GitHub envoie un e-mail.
 2. Envoyez-y tous les fichiers de ce dossier.
 3. Relisez `config.yaml` et `produits.yaml` (déjà remplis avec les 6 produits de ceramedi.com).
 
-### 2. Instagram
+### 2. La clé Gemini (rédaction des posts)
+1. Allez sur **aistudio.google.com** avec un compte Google.
+2. Cliquez sur **Get API key** puis **Create API key**.
+3. Gardez cette clé : c'est le secret `GEMINI_API_KEY`. L'offre gratuite suffit largement pour un post par jour.
+   À savoir : sur l'offre gratuite, Google peut utiliser les textes et photos envoyés pour améliorer ses services.
+
+### 2 bis. Instagram
 1. Passez votre compte Instagram en **professionnel** (ou créateur) : Paramètres → Type de compte.
 2. Sur **developers.facebook.com**, créez une app → cas d'usage
    « Gérer les messages et le contenu sur Instagram ».
@@ -82,7 +88,8 @@ Dépôt → Settings → Secrets and variables → Actions → **New repository 
 
 | Nom | Valeur |
 |---|---|
-| `IG_TOKEN` | token Instagram (étape 2) |
+| `GEMINI_API_KEY` | clé Gemini (étape 2) |
+| `IG_TOKEN` | token Instagram (étape 2 bis) |
 | `TIKTOK_CLIENT_KEY` | client key TikTok |
 | `TIKTOK_CLIENT_SECRET` | client secret TikTok |
 | `TIKTOK_REFRESH_TOKEN` | refresh token (étape 3) |
@@ -107,7 +114,7 @@ photos/publiees/         photos déjà publiées
 medias/                  images publiées sur Instagram (URL publique lue par Instagram)
 data/historique.json     historique des posts (évite les répétitions)
 agent/main.py            orchestration
-agent/texte.py           rédaction (GitHub Models)
+agent/texte.py           rédaction (Google Gemini)
 agent/visuels.py         image IA, recadrages, vidéo ffmpeg
 agent/instagram.py       API Instagram
 agent/tiktok.py          Content Posting API TikTok

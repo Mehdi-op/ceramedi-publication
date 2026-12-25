@@ -31,7 +31,9 @@ nb_hashtags: 12          # total, hashtags fixes compris (Instagram en autorise 
 mention_ia: "Visuel d'illustration généré par IA."
 
 ia:
-  modele: openai/gpt-4.1-mini   # GitHub Models, lit aussi les images
+  # Google Gemini (gratuit). Essayés dans l'ordre : si le premier est indisponible, le suivant.
+  # Les alias "-latest" suivent automatiquement le modèle Flash le plus récent.
+  modeles: [gemini-flash-latest, gemini-flash-lite-latest]
 
 tiktok:
   # SELF_ONLY tant que l'app n'a pas passé l'audit TikTok,

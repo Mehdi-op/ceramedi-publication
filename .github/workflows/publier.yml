@@ -16,7 +16,6 @@ on:
 
 permissions:
   contents: write   # enregistrer l'image et l'historique
-  models: read      # GitHub Models
 
 concurrency:
   group: publication
@@ -42,7 +41,7 @@ jobs:
       - name: Lancer l'agent
         working-directory: agent
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TEST: ${{ inputs.mode == 'test' && '1' || '0' }}
           FORCE: ${{ inputs.mode == 'publier' && '1' || '0' }}
           FICHIER_SECRETS: ${{ runner.temp }}/secrets.env

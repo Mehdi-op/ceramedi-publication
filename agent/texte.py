@@ -1,4 +1,4 @@
-"""Rédaction des posts avec GitHub Models."""
+"""Rédaction des posts avec Google Gemini (API gratuite, interface compatible OpenAI)."""
 import base64
 import io
 import json
@@ -9,41 +9,40 @@ from PIL import Image
 
 from outils import ErreurAPI, http
 
-URL = "https://models.github.ai/inference/chat/completions"
+URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+MODELES_DEFAUT = ["gemini-flash-latest", "gemini-flash-lite-latest"]
 
 
-def _appel(modele: str, messages: list) -> dict:
-    token = os.environ.get("GITHUB_TOKEN")
-    if not token:
-        raise RuntimeError("GITHUB_TOKEN manquant (fourni automatiquement par GitHub Actions).")
+def _extraire_json(texte: str) -> dict:
+    debut, fin = texte.find("{"), texte.rfind("}")
+    if debut < 0 or fin < debut:
+        raise ValueError(f"pas de JSON dans la réponse : {texte[:300]!r}")
+    return json.loads(texte[debut:fin + 1])
+
+
+def _appel(cfg_ia: dict, messages: list) -> dict:
+    cle = os.environ.get("GEMINI_API_KEY")
+    if not cle:
+        raise RuntimeError("Secret GEMINI_API_KEY manquant (clé gratuite sur aistudio.google.com).")
+    modeles = cfg_ia.get("modeles") or MODELES_DEFAUT
     derniere = None
-    for essai in range(3):
-        try:
-            r = http("POST", URL, headers={
-                "Authorization": f"Bearer {token}",
-                "Accept": "application/json",
-                "Content-Type": "application/json",
-                "X-GitHub-Api-Version": "2022-11-28",
-            }, json={
-                "model": modele,
-                "messages": messages,
-                "temperature": 0.9,
-                "response_format": {"type": "json_object"},
-            })
+    for modele in modeles:          # si un modèle est indisponible ou saturé, on passe au suivant
+        for essai in range(2):
             try:
-                contenu = r.json()["choices"][0]["message"]["content"]
-            except (ValueError, KeyError, IndexError, TypeError):
-                raise ErreurAPI(
-                    f"GitHub Models : réponse inattendue (HTTP {r.status_code}, "
-                    f"type {r.headers.get('Content-Type')!r}, {len(r.content)} octets) : {r.text[:400]!r}")
-            contenu = contenu.strip().removeprefix("```json").removeprefix("```").removesuffix("```")
-            return json.loads(contenu)
-        except (ErreurAPI, ValueError) as e:
-            derniere = e
-            print(f"GitHub Models, essai {essai + 1} raté : {e}")
-            time.sleep(10)
+                r = http("POST", URL, headers={
+                    "Authorization": f"Bearer {cle}",
+                    "Content-Type": "application/json",
+                }, json={"model": modele, "messages": messages, "temperature": 0.9})
+                try:
+                    contenu = r.json()["choices"][0]["message"]["content"]
+                except (ValueError, KeyError, IndexError, TypeError):
+                    raise ErreurAPI(f"réponse inattendue (HTTP {r.status_code}) : {r.text[:400]!r}")
+                return _extraire_json(contenu)
+            except (ErreurAPI, ValueError) as e:
+                derniere = e
+                print(f"Gemini ({modele}), essai {essai + 1} raté : {e}")
+                time.sleep(15)
     raise derniere
-
 
 def _systeme(cfg: dict, produits: list) -> str:
     m = cfg["marque"]
@@ -89,7 +88,7 @@ Réponds avec ce JSON :
   "legende": "...",
   "hashtags": ["#...", "..."]
 }}"""
-    return _appel(cfg["ia"]["modele"], [
+    return _appel(cfg["ia"], [
         {"role": "system", "content": _systeme(cfg, produits)},
         {"role": "user", "content": consigne},
     ])
@@ -116,7 +115,7 @@ Réponds avec ce JSON :
   "legende": "...",
   "hashtags": ["#...", "..."]
 }}"""
-    return _appel(cfg["ia"]["modele"], [
+    return _appel(cfg["ia"], [
         {"role": "system", "content": _systeme(cfg, produits)},
         {"role": "user", "content": [
             {"type": "text", "text": consigne},
