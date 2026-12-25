@@ -1,1 +1,24 @@
-[]
+[
+  {
+    "date": "2026-12-25",
+    "heure": "22:04",
+    "source": "ia",
+    "pilier": "présentation d'un produit",
+    "produit": "K 140",
+    "sujet": "Présentation technique de la pâte faïence claire K 140 pour le tournage.",
+    "photo": null,
+    "images_ia": [
+      "cloudflare",
+      "cloudflare",
+      "cloudflare"
+    ],
+    "musique": "essai-ambiance-atelier.mp3",
+    "medias": [
+      "medias/2026-12-25_1.jpg",
+      "medias/2026-12-25_2.jpg",
+      "medias/2026-12-25_3.jpg"
+    ],
+    "tiktok_erreur": "TikTok, renouvellement du token refusé : The request parameters are malformed.",
+    "publie": false
+  }
+]
