@@ -47,7 +47,8 @@ def _appel(cfg_ia: dict, messages: list) -> dict:
 def _systeme(cfg: dict, produits: list) -> str:
     m = cfg["marque"]
     catalogue = json.dumps(
-        [{k: p.get(k) for k in ("nom", "categorie", "description", "infos")} for p in produits],
+        [{k: p.get(k) for k in ("nom", "categorie", "description", "couleur_apres_cuisson", "infos")}
+         for p in produits],
         ensure_ascii=False)
     return f"""Tu es le community manager de « {m['nom']} ».
 Activité : {m['activite']}
@@ -76,13 +77,15 @@ def depuis_ia(cfg: dict, produits: list, produit: dict, pilier: str, hist: list)
     consigne = f"""Prépare le post du jour.
 Type de post : {pilier}
 Produit mis en avant : {produit['nom']} ({produit.get('categorie', '')})
-Aspect réel du produit : {produit.get('visuel', '')}
-Contrainte de couleur pour toute l'image : {cfg.get('style_image', '')}
+Aspect de la matière crue : {produit.get('visuel', '')}
+Couleur des pièces après cuisson : {produit.get('couleur_apres_cuisson', 'non indiquée')}
 
 Consignes pour l'image :
 - Si le post présente un produit, montre la MATIÈRE elle-même telle qu'elle est vendue
   (pastille de pâte crue, sac ou coupelle de poudre), pas un objet fini.
-- Pour les autres types de posts, les pièces éventuelles doivent avoir la couleur du produit.
+- Matière crue : respecte exactement l'aspect de la matière crue ci-dessus.
+- Pièce cuite (objet fini) : sa couleur est EXACTEMENT la couleur après cuisson ci-dessus.
+  Aucune autre couleur de terre (pas de terre cuite orange ou rouge, sauf si c'est la couleur indiquée).
 - Une scène simple et crédible, un seul sujet principal.
 
 Sujets déjà publiés, à ne pas répéter :
@@ -92,6 +95,7 @@ Réponds avec ce JSON :
 {{
   "sujet": "résumé du post en une phrase",
   "prompt_image": "description EN ANGLAIS (60 mots maximum) d'une photo réaliste : sujet précis avec sa couleur exacte, matière, lieu, lumière naturelle, cadrage vertical. Pas de texte, pas de logo, pas de visage.",
+  "couleur_image": "contrainte de couleur EN ANGLAIS, courte, tirée du produit : couleur de la matière crue et/ou couleur après cuisson selon ce que montre l'image, plus les couleurs à exclure",
   "legende": "...",
   "hashtags": ["#...", "..."]
 }}"""

@@ -4,7 +4,9 @@
 # - actif: false   met un produit de côté sans le supprimer.
 # - infos          UNIQUEMENT des informations vérifiées. L'IA a pour consigne
 #                  de ne jamais inventer de chiffres.
-# - visuel         description de l'aspect du produit, pour les images IA.
+# - visuel         aspect de la matière crue (pâte, poudre), pour les images IA.
+# - couleur_apres_cuisson  couleur des pièces finies : les images IA de pièces cuites
+#                  la respectent.
 #
 # Source : fiches produits de ceramedi.com/fr (relevées le 25/12/2026).
 
@@ -13,10 +15,10 @@ produits:
   - nom: K 140
     categorie: pâte plastique
     description: Pâte faïence claire pour le tournage. Cuisson blanche.
+    couleur_apres_cuisson: blanc
     visuel: "pastille ronde de pâte faïence claire, humide, beige très clair, sur un établi d'atelier"
     infos:
       - "Plage de cuisson : 1000 – 1150 °C"
-      - "Couleur après cuisson : blanc"
       - "Retrait au séchage : 5,5 %"
       - "Retrait à la cuisson : 0,3 % (1040 °C)"
       - "Absorption d'eau : 15,0 % (1040 °C)"
@@ -27,10 +29,10 @@ produits:
   - nom: SG
     categorie: pâte plastique
     description: Pâte faïence claire pour le tournage. Cuisson blanc crème.
+    couleur_apres_cuisson: blanc crème
     visuel: "pastille ronde de pâte faïence claire, humide, beige clair, à côté d'un tour de potier"
     infos:
       - "Plage de cuisson : 1000 – 1150 °C"
-      - "Couleur après cuisson : blanc crème"
       - "Retrait au séchage : 7,0 %"
       - "Retrait à la cuisson : 1,2 % (1040 °C)"
       - "Absorption d'eau : 11,0 % (1040 °C)"
@@ -41,10 +43,10 @@ produits:
   - nom: SG Blanc
     categorie: pâte plastique
     description: Pâte faïence claire pour le tournage. Cuisson blanc crème.
+    couleur_apres_cuisson: blanc crème
     visuel: "pastille ronde de pâte faïence très claire, humide, presque blanche"
     infos:
       - "Plage de cuisson : 1000 – 1150 °C"
-      - "Couleur après cuisson : blanc crème"
       - "Retrait au séchage : 5,8 %"
       - "Retrait à la cuisson : 0,1 % (1060 °C) · 0,4 % (1140 °C)"
       - "Absorption d'eau : 18 % (1060 °C) · 14 % (1140 °C)"
@@ -57,10 +59,10 @@ produits:
   - nom: GW/SG-T
     categorie: poudre pour coulage
     description: Pâte faïence claire en poudre, pour coulage. Cuisson blanc crème.
+    couleur_apres_cuisson: blanc crème
     visuel: "poudre céramique beige très clair dans un grand sac ouvert, une coupelle de poudre à côté"
     infos:
       - "Plage de cuisson : 1000 – 1150 °C"
-      - "Couleur après cuisson : blanc crème"
       - "Retrait au séchage : 3,3 %"
       - "Retrait à la cuisson : 0,5 % (1040 °C)"
       - "Absorption d'eau : 12,0 % (1040 °C)"
@@ -71,10 +73,10 @@ produits:
   - nom: WB 30 PM
     categorie: poudre pour coulage
     description: Pâte faïence très claire en poudre, pour coulage. Cuisson blanche.
+    couleur_apres_cuisson: blanc
     visuel: "poudre céramique blanche très fine, barbotine blanche versée dans un moule en plâtre"
     infos:
       - "Plage de cuisson : 1000 – 1150 °C"
-      - "Couleur après cuisson : blanc"
       - "Retrait au séchage : 3,2 %"
       - "Retrait à la cuisson : 0,3 % (1040 °C)"
       - "Absorption d'eau : 16,0 % (1040 °C)"
@@ -85,9 +87,9 @@ produits:
   - nom: SG Blanc PO
     categorie: poudre pour coulage
     description: Pâte faïence claire SG Blanc en poudre, pour coulage. Cuisson blanc crème.
+    couleur_apres_cuisson: blanc crème
     visuel: "poudre céramique blanc cassé dans un sac ouvert, pièces coulées crues sur une étagère"
     infos:
-      - "Couleur après cuisson : blanc crème"
       - "Format : sac de 25 kg"
       - "Façonnage : coulage"
     actif: true

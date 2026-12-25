@@ -83,7 +83,7 @@ def main() -> int:
         produit_nom = produit["nom"]
         print(f"Visuel IA : {pilier} / {produit_nom}")
         contenu = texte.depuis_ia(cfg, produits, produit, pilier, hist)
-        image, fournisseur_image = visuels.generer_image_ia(contenu["prompt_image"], cfg.get("style_image", ""), cfg.get("images"))
+        image, fournisseur_image = visuels.generer_image_ia(contenu["prompt_image"], contenu.get("couleur_image", ""), cfg.get("images"))
 
     legende, titre_tiktok = texte.assembler(cfg, contenu, source)
     print(f"Sujet : {contenu.get('sujet')}\n\n{legende}\n")
@@ -98,7 +98,7 @@ def main() -> int:
     if test:
         apercu = legende
         if contenu.get("prompt_image"):
-            apercu += f"\n\n---\nImage : {fournisseur_image}\nPrompt de l'image : {contenu['prompt_image']}"
+            apercu += f"\n\n---\nImage : {fournisseur_image}\nPrompt de l'image : {contenu['prompt_image']}\nCouleurs : {contenu.get('couleur_image')}"
         (dossier / f"{aujourdhui}.txt").write_text(apercu, encoding="utf-8")
         print(f"Mode test : aperçu dans {dossier}. Rien n'a été publié.")
         return 0
