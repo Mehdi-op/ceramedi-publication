@@ -1,4 +1,5 @@
 """Images (photo ou IA), formats Instagram / TikTok et vidéo."""
+import base64
 import io
 import os
 import random
@@ -28,30 +29,86 @@ def ouvrir_photo(chemin: Path) -> Image.Image:
     return img.convert("RGB")           # la copie ne garde aucune métadonnée (GPS...)
 
 
-def generer_image_ia(prompt: str) -> Image.Image:
-    """Image réaliste par Pollinations.ai (gratuit, sans clé)."""
-    prompt = ("professional realistic photograph, natural light, shallow depth of field, "
-              "high detail, no text, no watermark, no logo. " + prompt)
+def _decoder(b64: str) -> Image.Image:
+    return Image.open(io.BytesIO(base64.b64decode(b64))).convert("RGB")
+
+
+def _gemini(prompt: str, cfg_images: dict) -> Image.Image:
+    cle = os.environ.get("GEMINI_API_KEY")
+    if not cle:
+        raise ErreurAPI("GEMINI_API_KEY absent")
+    derniere = None
+    for modele in cfg_images.get("gemini_modeles") or ["gemini-2.5-flash-image"]:
+        try:
+            r = http("POST", f"https://generativelanguage.googleapis.com/v1beta/models/{modele}:generateContent",
+                     headers={"x-goog-api-key": cle, "Content-Type": "application/json"},
+                     json={"contents": [{"parts": [{"text": prompt}]}],
+                           "generationConfig": {"responseModalities": ["IMAGE"],
+                                                "imageConfig": {"aspectRatio": "9:16"}}},
+                     timeout=180)
+            for partie in r.json()["candidates"][0]["content"]["parts"]:
+                donnees = partie.get("inlineData") or partie.get("inline_data")
+                if donnees:
+                    return _decoder(donnees["data"])
+            raise ErreurAPI(f"{modele} : pas d'image dans la réponse")
+        except (ErreurAPI, KeyError, IndexError) as e:
+            derniere = e
+            print(f"Gemini image ({modele}) : {e}")
+    raise derniere
+
+
+def _cloudflare(prompt: str, cfg_images: dict) -> Image.Image:
+    compte, token = os.environ.get("CF_ACCOUNT_ID"), os.environ.get("CF_API_TOKEN")
+    if not (compte and token):
+        raise ErreurAPI("CF_ACCOUNT_ID / CF_API_TOKEN absents")
+    modele = cfg_images.get("cloudflare_modele", "@cf/black-forest-labs/flux-1-schnell")
+    r = http("POST", f"https://api.cloudflare.com/client/v4/accounts/{compte}/ai/run/{modele}",
+             headers={"Authorization": f"Bearer {token}"},
+             json={"prompt": prompt, "steps": 8}, timeout=180)
+    return _decoder(r.json()["result"]["image"])
+
+
+def _pollinations(prompt: str, cfg_images: dict) -> Image.Image:
     url = "https://image.pollinations.ai/prompt/" + urllib.parse.quote(prompt)
     params = {"width": TK[0], "height": TK[1], "model": "flux", "nologo": "true",
               "private": "true", "seed": random.randint(1, 10**9)}
     headers = {}
     if os.environ.get("POLLINATIONS_TOKEN"):
         headers["Authorization"] = f"Bearer {os.environ['POLLINATIONS_TOKEN']}"
-
     derniere = None
-    for essai in range(4):
+    for essai in range(3):
         try:
             r = http("GET", url, params=params, headers=headers, timeout=180)
             if not r.headers.get("Content-Type", "").startswith("image/"):
-                raise ErreurAPI("Pollinations n'a pas renvoyé d'image")
+                raise ErreurAPI("pas d'image renvoyée")
             return Image.open(io.BytesIO(r.content)).convert("RGB")
         except ErreurAPI as e:
             derniere = e
             print(f"Pollinations, essai {essai + 1} raté : {e}")
-            time.sleep(20)
+            time.sleep(30)
     raise derniere
 
+
+FOURNISSEURS = {"gemini": _gemini, "cloudflare": _cloudflare, "pollinations": _pollinations}
+
+
+def generer_image_ia(prompt: str, style: str = "", cfg_images: dict | None = None) -> tuple[Image.Image, str]:
+    """Image réaliste : essaie les fournisseurs gratuits dans l'ordre de config.yaml.
+    Renvoie (image, nom du fournisseur)."""
+    cfg_images = cfg_images or {}
+    prompt = (f"Realistic professional photograph, vertical 9:16. {prompt}"
+              + (f" Colors: {style}." if style else "")
+              + " Natural light, sharp focus, no text, no logo, no watermark, no people's faces.")
+    erreurs = []
+    for nom in cfg_images.get("fournisseurs") or list(FOURNISSEURS):
+        try:
+            img = FOURNISSEURS[nom](prompt, cfg_images)
+            print(f"Image générée par {nom} ({img.width}x{img.height})")
+            return img, nom
+        except Exception as e:
+            erreurs.append(f"{nom} : {e}")
+            print(f"Image, {nom} indisponible : {e}")
+    raise ErreurAPI("Aucun générateur d'image n'a fonctionné. " + " | ".join(erreurs))
 
 def _couvrir(img: Image.Image, taille: tuple) -> Image.Image:
     return ImageOps.fit(img, taille, Image.LANCZOS, centering=(0.5, 0.5))

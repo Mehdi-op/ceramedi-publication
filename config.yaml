@@ -27,6 +27,19 @@ piliers:
 hashtags_fixes: ["#ceramique", "#faience", "#poterie"]
 nb_hashtags: 12          # total, hashtags fixes compris (Instagram en autorise 30)
 
+# Contrainte ajoutée à toutes les images IA (en anglais : c'est la langue du générateur d'images).
+# Tous les produits actuels sont des faïences claires : à adapter si une pâte rouge arrive.
+style_image: "pale cream-white clay only, no terracotta, no orange or red clay"
+
+# Générateurs d'images IA, essayés dans l'ordre jusqu'à ce que l'un fonctionne.
+#   gemini       : même clé que la rédaction (GEMINI_API_KEY)
+#   cloudflare   : optionnel, secrets CF_ACCOUNT_ID et CF_API_TOKEN (gratuit)
+#   pollinations : sans compte, basse résolution et souvent saturé
+images:
+  fournisseurs: [gemini, cloudflare, pollinations]
+  gemini_modeles: [gemini-2.5-flash-image]
+  cloudflare_modele: "@cf/black-forest-labs/flux-1-schnell"
+
 # Phrase ajoutée à la légende quand le visuel est généré par IA.
 mention_ia: "Visuel d'illustration généré par IA."
 

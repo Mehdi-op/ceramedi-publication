@@ -66,6 +66,7 @@ def main() -> int:
 
     # 1. Contenu : vraie photo s'il en reste, sinon visuel IA réaliste
     photo = prochaine_photo()
+    fournisseur_image = None
     if photo:
         source = "photo"
         print(f"Vraie photo : {photo.name}")
@@ -82,7 +83,7 @@ def main() -> int:
         produit_nom = produit["nom"]
         print(f"Visuel IA : {pilier} / {produit_nom}")
         contenu = texte.depuis_ia(cfg, produits, produit, pilier, hist)
-        image = visuels.generer_image_ia(contenu["prompt_image"])
+        image, fournisseur_image = visuels.generer_image_ia(contenu["prompt_image"], cfg.get("style_image", ""), cfg.get("images"))
 
     legende, titre_tiktok = texte.assembler(cfg, contenu, source)
     print(f"Sujet : {contenu.get('sujet')}\n\n{legende}\n")
@@ -95,7 +96,10 @@ def main() -> int:
     video = visuels.creer_video(image_tk, (dossier if test else temp) / f"{aujourdhui}.mp4")
 
     if test:
-        (dossier / f"{aujourdhui}.txt").write_text(legende, encoding="utf-8")
+        apercu = legende
+        if contenu.get("prompt_image"):
+            apercu += f"\n\n---\nImage : {fournisseur_image}\nPrompt de l'image : {contenu['prompt_image']}"
+        (dossier / f"{aujourdhui}.txt").write_text(apercu, encoding="utf-8")
         print(f"Mode test : aperçu dans {dossier}. Rien n'a été publié.")
         return 0
 
@@ -111,7 +115,7 @@ def main() -> int:
     # 4. Publication, chaque réseau indépendamment
     resultat = {"date": aujourdhui, "heure": f"{maintenant:%H:%M}", "source": source,
                 "pilier": pilier, "produit": produit_nom, "sujet": contenu.get("sujet"),
-                "photo": photo.name if photo else None, "media": f"medias/{image_ig.name}"}
+                "photo": photo.name if photo else None, "image_ia": fournisseur_image, "media": f"medias/{image_ig.name}"}
     erreurs = []
 
     try:

@@ -4,7 +4,7 @@ Publie chaque jour à **18 h (heure de Paris)** un post sur Instagram et TikTok 
 **matières premières céramiques** (pâtes plastiques, poudres atomisées pour coulage).
 
 - **Vraie photo en priorité** : s'il reste une photo dans `photos/a_publier/`, elle est publiée.
-- **Sinon, visuel IA réaliste** (Pollinations.ai) sur un produit du catalogue, en alternant les types de posts.
+- **Sinon, visuel IA réaliste** (Gemini, sinon Cloudflare ou Pollinations) sur un produit du catalogue, en alternant les types de posts.
 - Légende et hashtags rédigés par l'IA (Google Gemini, gratuit). Pour une photo, l'IA regarde l'image.
 - Instagram : image 4:5. TikTok : vidéo de 8 s, 9:16, avec léger zoom.
 - Tout tourne gratuitement sur GitHub Actions, PC éteint.
@@ -94,6 +94,7 @@ Dépôt → Settings → Secrets and variables → Actions → **New repository 
 | `TIKTOK_CLIENT_SECRET` | client secret TikTok |
 | `TIKTOK_REFRESH_TOKEN` | refresh token (étape 3) |
 | `GH_PAT` | token GitHub (étape 4) |
+| `CF_ACCOUNT_ID` / `CF_API_TOKEN` | optionnel : Cloudflare Workers AI (gratuit), images de secours si Gemini refuse |
 | `POLLINATIONS_TOKEN` | optionnel : token gratuit pollinations.ai, retire filigrane et limites |
 
 ### 6. Premiers essais

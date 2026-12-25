@@ -76,7 +76,14 @@ def depuis_ia(cfg: dict, produits: list, produit: dict, pilier: str, hist: list)
     consigne = f"""Prépare le post du jour.
 Type de post : {pilier}
 Produit mis en avant : {produit['nom']} ({produit.get('categorie', '')})
-Aspect du produit pour l'image : {produit.get('visuel', '')}
+Aspect réel du produit : {produit.get('visuel', '')}
+Contrainte de couleur pour toute l'image : {cfg.get('style_image', '')}
+
+Consignes pour l'image :
+- Si le post présente un produit, montre la MATIÈRE elle-même telle qu'elle est vendue
+  (pastille de pâte crue, sac ou coupelle de poudre), pas un objet fini.
+- Pour les autres types de posts, les pièces éventuelles doivent avoir la couleur du produit.
+- Une scène simple et crédible, un seul sujet principal.
 
 Sujets déjà publiés, à ne pas répéter :
 {_derniers_sujets(hist)}
@@ -84,7 +91,7 @@ Sujets déjà publiés, à ne pas répéter :
 Réponds avec ce JSON :
 {{
   "sujet": "résumé du post en une phrase",
-  "prompt_image": "description EN ANGLAIS d'une photo réaliste pour illustrer le post : matière, lieu (atelier de céramique), lumière naturelle, cadrage vertical. Pas de texte, pas de logo, pas de visage reconnaissable.",
+  "prompt_image": "description EN ANGLAIS (60 mots maximum) d'une photo réaliste : sujet précis avec sa couleur exacte, matière, lieu, lumière naturelle, cadrage vertical. Pas de texte, pas de logo, pas de visage.",
   "legende": "...",
   "hashtags": ["#...", "..."]
 }}"""
