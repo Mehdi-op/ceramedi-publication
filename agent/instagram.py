@@ -27,6 +27,15 @@ def _attendre(token: str, conteneur: str, essais: int = 30) -> None:
     raise ErreurAPI(f"Instagram : média toujours en traitement après {essais * 5} s")
 
 
+def verifier(token: str) -> str:
+    """Lecture seule : renvoie le nom du compte si le token fonctionne avec l'API Instagram."""
+    d = http("GET", f"{API}/me", params={"fields": "user_id,username,account_type",
+                                         "access_token": token}).json()
+    if d.get("account_type") and d["account_type"] not in ("BUSINESS", "MEDIA_CREATOR"):
+        raise ErreurAPI(f"@{d.get('username')} n'est pas un compte professionnel ({d['account_type']})")
+    return d.get("username", "?")
+
+
 def _uid(token: str) -> str:
     return http("GET", f"{API}/me", params={"fields": "user_id", "access_token": token}).json()["user_id"]
 

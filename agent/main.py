@@ -46,6 +46,22 @@ def prochaines_photos() -> tuple[Path, list, str] | None:
                 return element, photos, "\n".join(notes)
     return None
 
+def verifier_comptes() -> str:
+    """Mode test : vérifie les accès Instagram / TikTok en lecture seule, sans rien publier ni renouveler."""
+    lignes = []
+    if os.environ.get("IG_TOKEN"):
+        try:
+            nom = instagram.verifier(os.environ["IG_TOKEN"])
+            lignes.append(f"Instagram : OK, compte @{nom}")
+            print(f"::notice title=Instagram OK::Token valide pour le compte @{nom}")
+        except Exception as e:
+            lignes.append(f"Instagram : ERREUR {e}")
+            annoter_erreur("Token Instagram", str(e))
+    else:
+        lignes.append("Instagram : secret IG_TOKEN absent")
+    return "\n".join(lignes)
+
+
 def produit_le_moins_recent(produits: list, hist: list) -> dict:
     def dernier_passage(p):
         for i in range(len(hist) - 1, -1, -1):
@@ -125,6 +141,7 @@ def main() -> int:
             apercu += f"\nImages : {', '.join(fournisseurs_image)}\nCouleurs : {contenu.get('couleur_image')}"
             for i, prompt in enumerate(contenu["prompts_image"], 1):
                 apercu += f"\nPrompt {i} : {prompt}"
+        apercu += "\n\n---\nVérification des comptes (rien n'est publié) :\n" + verifier_comptes()
         (dossier / f"{aujourdhui}.txt").write_text(apercu, encoding="utf-8")
         print(f"Mode test : aperçu dans {dossier}. Rien n'a été publié.")
         return 0
