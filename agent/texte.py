@@ -141,7 +141,7 @@ def assembler(cfg: dict, contenu: dict, source: str) -> tuple[str, str]:
     """Renvoie (légende Instagram, titre TikTok)."""
     tags = []
     for t in cfg.get("hashtags_fixes", []) + list(contenu.get("hashtags", [])):
-        t = "#" + str(t).lstrip("#").replace(" ", "")
+        t = "#" + str(t).lstrip("#").replace(" ", "").lower()
         if t.lower() not in (x.lower() for x in tags):
             tags.append(t)
     tags = tags[: min(int(cfg.get("nb_hashtags", 12)), 30)]
