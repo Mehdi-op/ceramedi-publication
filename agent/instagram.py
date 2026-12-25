@@ -1,23 +1,94 @@
-"""Publication Instagram (API Instagram avec connexion Instagram) : image seule ou carrousel."""
+"""Publication Instagram : post (image ou carrousel), Reel et Story.
+
+Accepte les deux types de token de Meta, détectés automatiquement :
+- « instagram » : API Instagram avec connexion Instagram (graph.instagram.com), renouvelable ;
+- « facebook »  : API Instagram via Facebook / connexion unifiée (graph.facebook.com).
+"""
+import os
 import time
+from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 
 from outils import ErreurAPI, http
 
-API = "https://graph.instagram.com/v23.0"
+VERSION = "v23.0"
+API_IG = f"https://graph.instagram.com/{VERSION}"
+API_FB = f"https://graph.facebook.com/{VERSION}"
 
 
-def rafraichir(token: str) -> str:
-    """Prolonge le token longue durée de 60 jours."""
-    r = http("GET", "https://graph.instagram.com/refresh_access_token",
-             params={"grant_type": "ig_refresh_token", "access_token": token})
-    return r.json()["access_token"]
+@dataclass
+class Compte:
+    token: str
+    api: str
+    uid: str
+    username: str
+    mode: str                         # "instagram" ou "facebook"
+    expire: datetime | None = None    # None = inconnu ou sans expiration
 
 
-def _attendre(token: str, conteneur: str, essais: int = 30) -> None:
+def _get(url: str, token: str, **params) -> dict:
+    return http("GET", url, params={**params, "access_token": token}).json()
+
+
+def _connecter_facebook(token: str) -> Compte:
+    expire, uid = None, os.environ.get("IG_USER_ID") or None
+    try:
+        d = _get(f"{API_FB}/debug_token", token, input_token=token).get("data", {})
+        if d.get("expires_at"):
+            expire = datetime.fromtimestamp(d["expires_at"], tz=timezone.utc)
+        if not uid:
+            for s in d.get("granular_scopes", []):
+                if s.get("scope") in ("instagram_content_publish", "instagram_basic") and s.get("target_ids"):
+                    uid = s["target_ids"][0]
+                    break
+    except ErreurAPI as e:
+        print(f"Instagram (Facebook) : debug_token indisponible ({e})")
+    if not uid:
+        pages = _get(f"{API_FB}/me/accounts", token, fields="instagram_business_account").get("data", [])
+        uid = next((p["instagram_business_account"]["id"] for p in pages if p.get("instagram_business_account")), None)
+    if not uid:
+        raise ErreurAPI("Token Facebook valide, mais aucun compte Instagram trouvé. "
+                        "Vérifiez que le compte CeraMedi est sélectionné dans la configuration, "
+                        "ou ajoutez son identifiant dans le secret IG_USER_ID.")
+    username = _get(f"{API_FB}/{uid}", token, fields="username").get("username", "?")
+    return Compte(token, API_FB, uid, username, "facebook", expire)
+
+
+def connecter(token: str) -> Compte:
+    """Détecte le type de token et trouve le compte Instagram à publier."""
+    try:
+        d = _get(f"{API_IG}/me", token, fields="user_id,username,account_type")
+        if d.get("account_type") and d["account_type"] not in ("BUSINESS", "MEDIA_CREATOR"):
+            raise ErreurAPI(f"@{d.get('username')} n'est pas un compte professionnel ({d['account_type']})")
+        return Compte(token, API_IG, d["user_id"], d.get("username", "?"), "instagram")
+    except ErreurAPI as e_ig:
+        if "professionnel" in str(e_ig):
+            raise
+        try:
+            return _connecter_facebook(token)
+        except ErreurAPI as e_fb:
+            raise ErreurAPI(f"Token refusé par les deux API Instagram. graph.instagram.com : {e_ig} "
+                            f"| graph.facebook.com : {e_fb}") from None
+
+
+def rafraichir(compte: Compte) -> Compte:
+    """Token « instagram » : prolongé de 60 jours. Token « facebook » : inchangé (voir l'expiration)."""
+    if compte.mode == "instagram":
+        d = http("GET", "https://graph.instagram.com/refresh_access_token",
+                 params={"grant_type": "ig_refresh_token", "access_token": compte.token}).json()
+        compte.token = d["access_token"]
+    return compte
+
+
+def description(compte: Compte) -> str:
+    fin = f"expire le {compte.expire:%d/%m/%Y}" if compte.expire else "sans date d'expiration connue"
+    return f"@{compte.username} (API {compte.mode}, token {fin})"
+
+
+def _attendre(compte: Compte, conteneur: str, essais: int = 30) -> None:
     for _ in range(essais):
-        d = http("GET", f"{API}/{conteneur}",
-                 params={"fields": "status_code,status", "access_token": token}).json()
+        d = _get(f"{compte.api}/{conteneur}", compte.token, fields="status_code,status")
         etat = d.get("status_code")
         if etat == "FINISHED":
             return
@@ -27,65 +98,50 @@ def _attendre(token: str, conteneur: str, essais: int = 30) -> None:
     raise ErreurAPI(f"Instagram : média toujours en traitement après {essais * 5} s")
 
 
-def verifier(token: str) -> str:
-    """Lecture seule : renvoie le nom du compte si le token fonctionne avec l'API Instagram."""
-    d = http("GET", f"{API}/me", params={"fields": "user_id,username,account_type",
-                                         "access_token": token}).json()
-    if d.get("account_type") and d["account_type"] not in ("BUSINESS", "MEDIA_CREATOR"):
-        raise ErreurAPI(f"@{d.get('username')} n'est pas un compte professionnel ({d['account_type']})")
-    return d.get("username", "?")
+def _conteneur(compte: Compte, **champs) -> dict:
+    return http("POST", f"{compte.api}/{compte.uid}/media",
+                data={**champs, "access_token": compte.token}).json()
 
 
-def _uid(token: str) -> str:
-    return http("GET", f"{API}/me", params={"fields": "user_id", "access_token": token}).json()["user_id"]
+def _publier_conteneur(compte: Compte, conteneur: str) -> str:
+    return http("POST", f"{compte.api}/{compte.uid}/media_publish",
+                data={"creation_id": conteneur, "access_token": compte.token}).json()["id"]
 
 
-def _publier_video(token: str, video: Path, media_type: str, **champs) -> str:
-    """Envoi direct du fichier vidéo à Instagram (envoi « resumable »), sans URL publique."""
-    uid = _uid(token)
-    d = http("POST", f"{API}/{uid}/media", data={
-        "media_type": media_type, "upload_type": "resumable", **champs, "access_token": token,
-    }).json()
-    conteneur = d["id"]
-    uri = d.get("uri") or f"https://rupload.facebook.com/ig-api-upload/v23.0/{conteneur}"
-    taille = video.stat().st_size
-    http("POST", uri, data=video.read_bytes(), timeout=300, headers={
-        "Authorization": f"OAuth {token}", "offset": "0", "file_size": str(taille),
-    })
-    _attendre(token, conteneur, essais=72)  # traitement vidéo : jusqu'à 6 min
-    return http("POST", f"{API}/{uid}/media_publish",
-                data={"creation_id": conteneur, "access_token": token}).json()["id"]
-
-
-def publier_reel(token: str, video: Path, legende: str, dans_le_fil: bool = True) -> str:
-    return _publier_video(token, video, "REELS", caption=legende,
-                          share_to_feed="true" if dans_le_fil else "false")
-
-
-def publier_story(token: str, video: Path) -> str:
-    return _publier_video(token, video, "STORIES")
-
-
-def _conteneur(token: str, uid: str, **champs) -> str:
-    return http("POST", f"{API}/{uid}/media", data={**champs, "access_token": token}).json()["id"]
-
-
-def publier(token: str, images_url: list, legende: str) -> str:
+def publier(compte: Compte, images_url: list, legende: str) -> str:
     """Une URL : post simple. Plusieurs (2 à 10) : carrousel."""
-    uid = _uid(token)
     images_url = images_url[:10]
-
     if len(images_url) == 1:
-        conteneur = _conteneur(token, uid, image_url=images_url[0], caption=legende)
+        conteneur = _conteneur(compte, image_url=images_url[0], caption=legende)["id"]
     else:
         enfants = []
         for url in images_url:
-            enfant = _conteneur(token, uid, image_url=url, is_carousel_item="true")
-            _attendre(token, enfant)
+            enfant = _conteneur(compte, image_url=url, is_carousel_item="true")["id"]
+            _attendre(compte, enfant)
             enfants.append(enfant)
-        conteneur = _conteneur(token, uid, media_type="CAROUSEL",
-                               children=",".join(enfants), caption=legende)
-    _attendre(token, conteneur)
+        conteneur = _conteneur(compte, media_type="CAROUSEL",
+                               children=",".join(enfants), caption=legende)["id"]
+    _attendre(compte, conteneur)
+    return _publier_conteneur(compte, conteneur)
 
-    return http("POST", f"{API}/{uid}/media_publish",
-                data={"creation_id": conteneur, "access_token": token}).json()["id"]
+
+def _publier_video(compte: Compte, video: Path, media_type: str, **champs) -> str:
+    """Envoi direct du fichier vidéo à Instagram (envoi « resumable »), sans URL publique."""
+    d = _conteneur(compte, media_type=media_type, upload_type="resumable", **champs)
+    conteneur = d["id"]
+    uri = d.get("uri") or f"https://rupload.facebook.com/ig-api-upload/{VERSION}/{conteneur}"
+    taille = video.stat().st_size
+    http("POST", uri, data=video.read_bytes(), timeout=300, headers={
+        "Authorization": f"OAuth {compte.token}", "offset": "0", "file_size": str(taille),
+    })
+    _attendre(compte, conteneur, essais=72)  # traitement vidéo : jusqu'à 6 min
+    return _publier_conteneur(compte, conteneur)
+
+
+def publier_reel(compte: Compte, video: Path, legende: str, dans_le_fil: bool = True) -> str:
+    return _publier_video(compte, video, "REELS", caption=legende,
+                          share_to_feed="true" if dans_le_fil else "false")
+
+
+def publier_story(compte: Compte, video: Path) -> str:
+    return _publier_video(compte, video, "STORIES")

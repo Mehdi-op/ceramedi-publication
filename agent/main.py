@@ -51,9 +51,9 @@ def verifier_comptes() -> str:
     lignes = []
     if os.environ.get("IG_TOKEN"):
         try:
-            nom = instagram.verifier(os.environ["IG_TOKEN"])
-            lignes.append(f"Instagram : OK, compte @{nom}")
-            print(f"::notice title=Instagram OK::Token valide pour le compte @{nom}")
+            info = instagram.description(instagram.connecter(os.environ["IG_TOKEN"]))
+            lignes.append(f"Instagram : OK, {info}")
+            print(f"::notice title=Instagram OK::{info}")
         except Exception as e:
             lignes.append(f"Instagram : ERREUR {e}")
             annoter_erreur("Token Instagram", str(e))
@@ -179,22 +179,28 @@ def main() -> int:
             resultat[f"{nom}_erreur"] = str(e)[:500]
             erreurs.append(nom)
 
-    token_ig = None
+    compte = None
     if formats_ig:
         try:
-            token_ig = instagram.rafraichir(os.environ["IG_TOKEN"])
-            enregistrer_secret("IG_TOKEN", token_ig)
+            compte = instagram.connecter(os.environ["IG_TOKEN"])
+            if compte.mode == "instagram":
+                compte = instagram.rafraichir(compte)
+                enregistrer_secret("IG_TOKEN", compte.token)
+            print(f"Instagram : {instagram.description(compte)}")
+            if compte.expire and (compte.expire - datetime.now(compte.expire.tzinfo)).days < 10:
+                print(f"::warning title=Token Instagram bientôt expiré::{instagram.description(compte)} : "
+                      "générez un nouveau token et mettez à jour le secret IG_TOKEN.")
         except Exception as e:
             annoter_erreur("Instagram", f"Token : {type(e).__name__}: {e}")
             erreurs.append("instagram_token")
-    if token_ig:
+    if compte:
         if "post" in formats_ig:
-            tenter("instagram_post", lambda: instagram.publier(token_ig, images_url, legende))
+            tenter("instagram_post", lambda: instagram.publier(compte, images_url, legende))
         if "reel" in formats_ig:
             tenter("instagram_reel", lambda: instagram.publier_reel(
-                token_ig, video, legende, cfg_ig.get("reel_dans_le_fil", True)))
+                compte, video, legende, cfg_ig.get("reel_dans_le_fil", True)))
         if "story" in formats_ig:
-            tenter("instagram_story", lambda: instagram.publier_story(token_ig, video))
+            tenter("instagram_story", lambda: instagram.publier_story(compte, video))
 
     def publier_tiktok():
         acces, refresh = tiktok.rafraichir(os.environ["TIKTOK_CLIENT_KEY"],
