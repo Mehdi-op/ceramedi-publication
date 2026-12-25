@@ -3,9 +3,13 @@ L'agent en choisit une au hasard à chaque post, en évitant de répéter les de
 la coupe à la durée de la vidéo et ajoute un fondu au début et à la fin.
 Dossier vide = vidéo sans son.
 
+essai-ambiance-atelier.mp3 : morceau d'essai composé pour le projet, libre d'usage.
+Remplacez-le ou complétez-le par vos propres choix.
+
 IMPORTANT : utilisez uniquement des musiques que vous avez le droit de publier ET de
 partager (le dépôt est public, les fichiers y sont téléchargeables) :
-- musiques du domaine public / licence CC0, par exemple freepd.com ;
+- musiques du domaine public ou sous licence CC0 (filtre « CC0 » ou « domaine public »
+  sur commons.wikimedia.org ou freemusicarchive.org), en vérifiant la licence de chaque morceau ;
 - ou vos propres compositions.
 Évitez les morceaux du commerce : TikTok coupe le son ou supprime la vidéo.
 Les sons de la bibliothèque TikTok ne sont pas utilisables via l'API.

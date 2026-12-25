@@ -42,7 +42,7 @@ images:
 # Nombre d'images IA par post (1 à 10). Au-delà de 1 : diaporama sur TikTok,
 # carrousel sur Instagram. Pour les vraies photos, un DOSSIER dans photos/a_publier/
 # fait la même chose.
-nb_images_ia: 1
+nb_images_ia: 3
 
 video:
   duree_image_seule: 8     # secondes, quand il n'y a qu'une image
