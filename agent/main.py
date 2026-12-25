@@ -141,10 +141,11 @@ def main() -> int:
             apercu += f"\nImages : {', '.join(fournisseurs_image)}\nCouleurs : {contenu.get('couleur_image')}"
             for i, prompt in enumerate(contenu["prompts_image"], 1):
                 apercu += f"\nPrompt {i} : {prompt}"
-        apercu += "\n\n---\nVérification des comptes (rien n'est publié) :\n" + verifier_comptes()
+        verification = verifier_comptes()
+        apercu += "\n\n---\nVérification des comptes (rien n'est publié) :\n" + verification
         (dossier / f"{aujourdhui}.txt").write_text(apercu, encoding="utf-8")
         print(f"Mode test : aperçu dans {dossier}. Rien n'a été publié.")
-        return 0
+        return 1 if "ERREUR" in verification else 0   # test en rouge si un compte ne répond pas
 
     cfg_ig = cfg.get("instagram", {})
     formats_ig = cfg_ig.get("formats", ["post", "reel", "story"])
