@@ -60,6 +60,8 @@ Règles impératives :
 - Écris en français, pour Instagram et TikTok.
 - N'invente JAMAIS de chiffre, de prix, de température, de délai, de certification
   ou de caractéristique absente du catalogue ou de la note fournie. Reste général sinon.
+- Pas de promesse ni de superlatif invérifiable (« garantit », « idéal », « parfait »,
+  « confort de travail »...) : décris ce que dit le catalogue, sans l'enjoliver.
 - Aucune promesse de santé ou de sécurité. Si tu parles de poudres, ne minimise pas
   la question des poussières.
 - Légende de 400 à 900 caractères : une première ligne d'accroche, puis le corps,

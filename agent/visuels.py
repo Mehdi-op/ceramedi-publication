@@ -107,7 +107,8 @@ def generer_image_ia(prompt: str, style: str = "", cfg_images: dict | None = Non
             return img, nom
         except Exception as e:
             erreurs.append(f"{nom} : {e}")
-            print(f"Image, {nom} indisponible : {e}")
+            message = str(e).replace("\n", " ")[:800]
+            print(f"::warning title=Image {nom} indisponible::{message}")
     raise ErreurAPI("Aucun générateur d'image n'a fonctionné. " + " | ".join(erreurs))
 
 def _couvrir(img: Image.Image, taille: tuple) -> Image.Image:
