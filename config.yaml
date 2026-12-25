@@ -31,11 +31,11 @@ nb_hashtags: 12          # total, hashtags fixes compris (Instagram en autorise 
 # (champ "visuel" pour la matière crue, "couleur_apres_cuisson" pour les pièces finies).
 
 # Générateurs d'images IA, essayés dans l'ordre jusqu'à ce que l'un fonctionne.
-#   gemini       : même clé que la rédaction (GEMINI_API_KEY)
-#   cloudflare   : optionnel, secrets CF_ACCOUNT_ID et CF_API_TOKEN (gratuit)
+#   gemini       : même clé que la rédaction, mais quota image à 0 sur l'offre gratuite
+#   cloudflare   : secrets CF_ACCOUNT_ID et CF_API_TOKEN (gratuit)
 #   pollinations : sans compte, basse résolution et souvent saturé
 images:
-  fournisseurs: [gemini, cloudflare, pollinations]
+  fournisseurs: [cloudflare, pollinations]
   gemini_modeles: [gemini-2.5-flash-image]
   cloudflare_modele: "@cf/black-forest-labs/flux-1-schnell"
 
