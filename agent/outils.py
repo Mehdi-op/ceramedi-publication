@@ -43,6 +43,12 @@ def http(methode: str, url: str, *, attendu=(200,), **kwargs) -> requests.Respon
     return r
 
 
+def annoter_erreur(titre: str, message: str) -> None:
+    """Affiche l'erreur en annotation GitHub Actions (visible sur la page du run, secrets masqués)."""
+    message = message.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+    print(f"::error title={titre}::{message[:3000]}")
+
+
 def enregistrer_secret(nom: str, valeur: str) -> None:
     """Masque la valeur dans les journaux et la note pour l'étape qui met à jour les secrets GitHub."""
     print(f"::add-mask::{valeur}")

@@ -20,8 +20,8 @@ import instagram
 import texte
 import tiktok
 import visuels
-from outils import (RACINE, charger_historique, charger_yaml, commit_push,
-                    enregistrer_historique, enregistrer_secret)
+from outils import (RACINE, annoter_erreur, charger_historique, charger_yaml,
+                    commit_push, enregistrer_historique, enregistrer_secret)
 
 A_PUBLIER = RACINE / "photos" / "a_publier"
 PUBLIEES = RACINE / "photos" / "publiees"
@@ -121,6 +121,7 @@ def main() -> int:
         print(f"Instagram : publié ({resultat['instagram']})")
     except Exception as e:
         traceback.print_exc()
+        annoter_erreur("Instagram", f"{type(e).__name__}: {e}")
         resultat["instagram_erreur"] = str(e)[:500]
         erreurs.append("Instagram")
 
@@ -135,6 +136,7 @@ def main() -> int:
         print(f"TikTok : envoyé ({resultat['tiktok']})")
     except Exception as e:
         traceback.print_exc()
+        annoter_erreur("TikTok", f"{type(e).__name__}: {e}")
         resultat["tiktok_erreur"] = str(e)[:500]
         erreurs.append("TikTok")
 
@@ -156,4 +158,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except Exception as e:
+        annoter_erreur("Agent", f"{type(e).__name__}: {e}\n\n{traceback.format_exc()[-2500:]}")
+        raise
