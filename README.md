@@ -6,8 +6,9 @@ Publie chaque jour à **18 h (heure de Paris)** un post sur Instagram et TikTok 
 - **Vraie photo en priorité** : s'il reste une photo dans `photos/a_publier/`, elle est publiée.
 - **Sinon, visuel IA réaliste** (Gemini, sinon Cloudflare ou Pollinations) sur un produit du catalogue, en alternant les types de posts.
 - Légende et hashtags rédigés par l'IA (Google Gemini, gratuit). Pour une photo, l'IA regarde l'image.
-- Instagram : image 4:5, ou carrousel s'il y a plusieurs images. TikTok : vidéo 9:16 avec zoom lent,
-  ou diaporama avec fondus enchaînés, et musique de fond.
+- Instagram : post (image 4:5 ou carrousel), **Reel** et **Story** avec la vidéo.
+- TikTok : la même vidéo 9:16 avec musique de fond. 1 image = 8 s ; diaporama = 5 s par image
+  (3 images = 15 s), avec fondus enchaînés.
 - Tout tourne gratuitement sur GitHub Actions, PC éteint.
 
 ## Fonctionnement au quotidien
@@ -21,6 +22,7 @@ Publie chaque jour à **18 h (heure de Paris)** un post sur Instagram et TikTok 
 | Choisir l'ordre des photos | Je préfixe les noms : `01_...`, `02_...` (ordre alphabétique). |
 | Ajouter / changer un produit | J'édite `produits.yaml`. `actif: false` pour le mettre de côté. |
 | Changer le ton, les hashtags, l'heure | J'édite `config.yaml`. |
+| Choisir les formats Instagram | `instagram: formats: [post, reel, story]` dans `config.yaml` (retirer ceux qu'on ne veut pas). |
 | Mettre l'agent en pause | `actif: false` dans `config.yaml`. |
 | Voir un aperçu sans publier | Onglet **Actions** → *Publier le post du jour* → *Run workflow* → mode `test`, puis télécharger l'artefact **apercu**. |
 | Publier tout de suite | Même chose avec le mode `publier`. |
@@ -132,4 +134,5 @@ installation/tiktok_auth.py   obtention du refresh token TikTok
   quelques minutes de retard.
 - Si un seul des deux réseaux échoue, l'autre est quand même publié et l'échec est noté dans
   l'historique.
-- Limite Instagram : 100 publications par API sur 24 h glissantes.
+- Limite Instagram : 100 publications par API sur 24 h glissantes (3 par jour ici).
+- Les vidéos (Reel, Story) sont envoyées directement à Instagram : elles ne sont pas stockées dans le dépôt.

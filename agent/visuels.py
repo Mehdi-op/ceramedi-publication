@@ -155,9 +155,11 @@ def creer_video(images: list, sortie: Path, musique: Path | None = None, cfg_vid
     fps = 30
     n = len(images)
     transition = float(cfg_video.get("transition", 0.6)) if n > 1 else 0.0
-    duree_img = float(cfg_video.get("duree_image_seule", 8)) if n == 1 else float(cfg_video.get("duree_par_image", 3))
-    total = n * duree_img - (n - 1) * transition
-    images_par_plan = int(round(duree_img * fps))
+    duree_img = float(cfg_video.get("duree_image_seule", 8)) if n == 1 else float(cfg_video.get("duree_par_image", 5))
+    # Chaque image occupe exactement duree_img secondes : le fondu vers l'image suivante
+    # se fait pendant les premières secondes de celle-ci. Total = n x duree_img.
+    total = n * duree_img
+    images_par_plan = int(round((duree_img + transition) * fps))
 
     cmd = ["ffmpeg", "-y", "-loglevel", "error"]
     for img in images:
@@ -180,7 +182,7 @@ def creer_video(images: list, sortie: Path, musique: Path | None = None, cfg_vid
             f"setsar=1,format=yuv420p[v{i}]")
     precedent = "v0"
     for i in range(1, n):
-        decalage = i * (duree_img - transition)
+        decalage = i * duree_img
         filtres.append(f"[{precedent}][v{i}]xfade=transition=fade:duration={transition}:offset={decalage:.3f}[x{i}]")
         precedent = f"x{i}"
 

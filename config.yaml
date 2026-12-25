@@ -46,8 +46,8 @@ nb_images_ia: 1
 
 video:
   duree_image_seule: 8     # secondes, quand il n'y a qu'une image
-  duree_par_image: 3       # secondes par image dans un diaporama
-  transition: 0.6          # durée du fondu enchaîné entre deux images
+  duree_par_image: 5       # secondes par image dans un diaporama (3 images = 15 s)
+  transition: 0.6          # fondu enchaîné, pris sur la durée de l'image suivante
   volume_musique: 0.8      # 1 = volume d'origine du morceau
 
 # Phrase ajoutée à la légende quand le visuel est généré par IA.
@@ -58,7 +58,16 @@ ia:
   # Les alias "-latest" suivent automatiquement le modèle Flash le plus récent.
   modeles: [gemini-flash-latest, gemini-flash-lite-latest]
 
+instagram:
+  # Formats publiés chaque jour. Retirez-en un pour ne plus le publier.
+  #   post  : image (ou carrousel si plusieurs images), sans son
+  #   reel  : la vidéo avec musique, avec la légende
+  #   story : la vidéo avec musique, visible 24 h (pas de légende)
+  formats: [post, reel, story]
+  reel_dans_le_fil: true   # le Reel apparaît aussi dans le fil (sinon seulement dans l'onglet Reels)
+
 tiktok:
+  actif: true
   # SELF_ONLY tant que l'app n'a pas passé l'audit TikTok,
   # puis PUBLIC_TO_EVERYONE.
   confidentialite: SELF_ONLY

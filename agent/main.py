@@ -129,51 +129,68 @@ def main() -> int:
         print(f"Mode test : aperçu dans {dossier}. Rien n'a été publié.")
         return 0
 
-    # 3. Mise en ligne de l'image pour qu'Instagram puisse la lire
-    sha = commit_push(f"Média du {aujourdhui}")
-    depot = os.environ["GITHUB_REPOSITORY"]
-    images_url = [f"https://raw.githubusercontent.com/{depot}/{sha}/medias/{f.name}" for f in images_ig]
-    for url in images_url:
-        for _ in range(12):
-            if requests.head(url, timeout=30).status_code == 200:
-                break
-            time.sleep(5)
+    cfg_ig = cfg.get("instagram", {})
+    formats_ig = cfg_ig.get("formats", ["post", "reel", "story"])
 
-    # 4. Publication, chaque réseau indépendamment
+    # 3. Mise en ligne des images pour qu'Instagram puisse les lire (les vidéos sont envoyées directement)
+    images_url = []
+    if "post" in formats_ig:
+        sha = commit_push(f"Média du {aujourdhui}")
+        depot = os.environ["GITHUB_REPOSITORY"]
+        images_url = [f"https://raw.githubusercontent.com/{depot}/{sha}/medias/{f.name}" for f in images_ig]
+        for url in images_url:
+            for _ in range(12):
+                if requests.head(url, timeout=30).status_code == 200:
+                    break
+                time.sleep(5)
+
+    # 4. Publication : chaque format indépendamment, un échec n'empêche pas les autres
     resultat = {"date": aujourdhui, "heure": f"{maintenant:%H:%M}", "source": source,
                 "pilier": pilier, "produit": produit_nom, "sujet": contenu.get("sujet"),
                 "photo": element.name if element else None, "images_ia": fournisseurs_image or None,
                 "musique": musique.name if musique else None, "medias": [f"medias/{f.name}" for f in images_ig]}
-    erreurs = []
+    erreurs, reussites = [], []
 
-    try:
-        token = instagram.rafraichir(os.environ["IG_TOKEN"])
-        enregistrer_secret("IG_TOKEN", token)
-        resultat["instagram"] = instagram.publier(token, images_url, legende)
-        print(f"Instagram : publié ({resultat['instagram']})")
-    except Exception as e:
-        traceback.print_exc()
-        annoter_erreur("Instagram", f"{type(e).__name__}: {e}")
-        resultat["instagram_erreur"] = str(e)[:500]
-        erreurs.append("Instagram")
+    def tenter(nom: str, action) -> None:
+        try:
+            resultat[nom] = action()
+            reussites.append(nom)
+            print(f"{nom} : publié ({resultat[nom]})")
+        except Exception as e:
+            traceback.print_exc()
+            annoter_erreur(nom, f"{type(e).__name__}: {e}")
+            resultat[f"{nom}_erreur"] = str(e)[:500]
+            erreurs.append(nom)
 
-    try:
+    token_ig = None
+    if formats_ig:
+        try:
+            token_ig = instagram.rafraichir(os.environ["IG_TOKEN"])
+            enregistrer_secret("IG_TOKEN", token_ig)
+        except Exception as e:
+            annoter_erreur("Instagram", f"Token : {type(e).__name__}: {e}")
+            erreurs.append("instagram_token")
+    if token_ig:
+        if "post" in formats_ig:
+            tenter("instagram_post", lambda: instagram.publier(token_ig, images_url, legende))
+        if "reel" in formats_ig:
+            tenter("instagram_reel", lambda: instagram.publier_reel(
+                token_ig, video, legende, cfg_ig.get("reel_dans_le_fil", True)))
+        if "story" in formats_ig:
+            tenter("instagram_story", lambda: instagram.publier_story(token_ig, video))
+
+    def publier_tiktok():
         acces, refresh = tiktok.rafraichir(os.environ["TIKTOK_CLIENT_KEY"],
                                            os.environ["TIKTOK_CLIENT_SECRET"],
                                            os.environ["TIKTOK_REFRESH_TOKEN"])
         enregistrer_secret("TIKTOK_REFRESH_TOKEN", refresh)
-        resultat["tiktok"] = tiktok.publier(acces, video, titre_tiktok,
-                                            cfg.get("tiktok", {}).get("confidentialite", "SELF_ONLY"),
-                                            ia=(source == "ia"))
-        print(f"TikTok : envoyé ({resultat['tiktok']})")
-    except Exception as e:
-        traceback.print_exc()
-        annoter_erreur("TikTok", f"{type(e).__name__}: {e}")
-        resultat["tiktok_erreur"] = str(e)[:500]
-        erreurs.append("TikTok")
+        return tiktok.publier(acces, video, titre_tiktok,
+                              cfg.get("tiktok", {}).get("confidentialite", "SELF_ONLY"), ia=(source == "ia"))
+    if cfg.get("tiktok", {}).get("actif", True):
+        tenter("tiktok", publier_tiktok)
 
-    # 5. Historique et rangement de la photo
-    resultat["publie"] = len(erreurs) < 2
+    # 5. Historique et rangement des photos
+    resultat["publie"] = bool(reussites)
     if element and resultat["publie"]:
         PUBLIEES.mkdir(parents=True, exist_ok=True)
         a_ranger = [element] if element.is_dir() else [element, element.with_suffix(".txt")]
