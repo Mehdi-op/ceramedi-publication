@@ -33,8 +33,11 @@ def _get(url: str, token: str, **params) -> dict:
 
 def _connecter_facebook(token: str) -> Compte:
     expire, uid = None, os.environ.get("IG_USER_ID") or None
+    diagnostic = []
     try:
         d = _get(f"{API_FB}/debug_token", token, input_token=token).get("data", {})
+        diagnostic.append(f"type={d.get('type')} scopes={d.get('scopes')} "
+                          f"granular={[(s.get('scope'), len(s.get('target_ids', []))) for s in d.get('granular_scopes', [])]}")
         if d.get("expires_at"):
             expire = datetime.fromtimestamp(d["expires_at"], tz=timezone.utc)
         if not uid:
@@ -43,14 +46,31 @@ def _connecter_facebook(token: str) -> Compte:
                     uid = s["target_ids"][0]
                     break
     except ErreurAPI as e:
-        print(f"Instagram (Facebook) : debug_token indisponible ({e})")
-    if not uid:
-        pages = _get(f"{API_FB}/me/accounts", token, fields="instagram_business_account").get("data", [])
-        uid = next((p["instagram_business_account"]["id"] for p in pages if p.get("instagram_business_account")), None)
+        diagnostic.append(f"debug_token : {e}")
+    # Autres pistes : pages Facebook reliées, puis comptes Instagram du portefeuille business
+    pistes = [
+        ("me/accounts", lambda: [p["instagram_business_account"]["id"] for p in
+                                 _get(f"{API_FB}/me/accounts", token, fields="instagram_business_account").get("data", [])
+                                 if p.get("instagram_business_account")]),
+        ("me/businesses", lambda: [ig["id"] for b in
+                                   _get(f"{API_FB}/me/businesses", token,
+                                        fields="owned_instagram_accounts{id},instagram_business_accounts{id}").get("data", [])
+                                   for champ in ("owned_instagram_accounts", "instagram_business_accounts")
+                                   for ig in b.get(champ, {}).get("data", [])]),
+    ]
+    for nom, piste in pistes:
+        if uid:
+            break
+        try:
+            ids = piste()
+            uid = ids[0] if ids else None
+            diagnostic.append(f"{nom} : {len(ids)} compte(s)")
+        except (ErreurAPI, KeyError) as e:
+            diagnostic.append(f"{nom} : {str(e)[:200]}")
     if not uid:
         raise ErreurAPI("Token Facebook valide, mais aucun compte Instagram trouvé. "
-                        "Vérifiez que le compte CeraMedi est sélectionné dans la configuration, "
-                        "ou ajoutez son identifiant dans le secret IG_USER_ID.")
+                        "Ajoutez l'identifiant du compte dans le secret IG_USER_ID. "
+                        "Diagnostic : " + " | ".join(diagnostic))
     username = _get(f"{API_FB}/{uid}", token, fields="username").get("username", "?")
     return Compte(token, API_FB, uid, username, "facebook", expire)
 
