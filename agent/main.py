@@ -192,7 +192,7 @@ def main() -> int:
     else:
         visuels.creer_video(images_tk, video, musique, cfg_video)
     print(f"Son : {musique.name if musique else ('son d’origine' if garder_son else 'aucun')}")
-    accroche_ecran = texte.texte_ecran(contenu, produit_nom)
+    accroche_ecran = texte.texte_ecran(contenu, produit_nom, texte.format_produit(produits, produit_nom))
     if cfg_video.get("texte_ecran", True) and accroche_ecran:
         avec_texte = video.with_name(video.stem + "_texte.mp4")
         if montage.ajouter_texte_ecran(video, accroche_ecran, avec_texte, cfg_video) == avec_texte:
