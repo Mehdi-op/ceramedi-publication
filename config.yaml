@@ -71,7 +71,7 @@ instagram:
   # Contenus qui donnent un Reel : video (une vraie vidéo), serie (un dossier de plusieurs
   # photos/vidéos). Ajouter photo et/ou ia pour en faire aussi pour une photo seule ou les images IA.
   reel_si: [video, serie]
-  reel_dans_le_fil: true   # le Reel apparaît aussi dans le fil (sinon seulement dans l'onglet Reels)
+  reel_dans_le_fil: false  # le Reel apparaît aussi dans le fil (sinon seulement dans l'onglet Reels)
 
 tiktok:
   actif: true
