@@ -5,6 +5,7 @@ Variables d'environnement :
   FORCE=1   publie tout de suite, sans vérifier l'heure ni si un post est déjà sorti aujourd'hui
 """
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -50,6 +51,19 @@ def prochaines_photos() -> tuple[Path, list, str] | None:
                 notes = [n.read_text(encoding="utf-8").strip() for n in sorted(element.glob("*.txt"))]
                 return element, medias, "\n".join(notes)
     return None
+
+def lire_consignes(note: str) -> tuple[str, dict]:
+    """Lignes « son: original|musique|aucun » et « musique: fichier.mp3 » de la note : consignes de montage,
+    retirées du texte envoyé à l'IA."""
+    consignes, lignes = {}, []
+    for ligne in note.splitlines():
+        m = re.match(r"\s*(son|musique)\s*:\s*(.+?)\s*$", ligne, re.IGNORECASE)
+        if m:
+            consignes[m[1].lower()] = m[2]
+        else:
+            lignes.append(ligne)
+    return "\n".join(lignes).strip(), consignes
+
 
 def verifier_comptes() -> str:
     """Mode test : vérifie les accès Instagram / TikTok en lecture seule, sans rien publier ni renouveler."""
@@ -106,6 +120,7 @@ def main() -> int:
     if suivant:
         source = "photo"
         element, fichiers, note = suivant
+        note, consignes = lire_consignes(note)
         photos = [f for f in fichiers if _est_image(f)]
         videos = [f for f in fichiers if montage.est_video(f)]
         if len(fichiers) >= 2:
@@ -124,7 +139,7 @@ def main() -> int:
         contenu = texte.depuis_photos(cfg, produits, apercus_ia[:10], note_ia, hist)
         produit_nom, pilier = contenu.get("produit"), genre
     else:
-        source, genre, element, photos, videos, fichiers = "ia", "ia", None, [], [], []
+        source, genre, element, photos, videos, fichiers, consignes = "ia", "ia", None, [], [], [], {}
         nb_ia = sum(1 for h in hist if h.get("source") == "ia")
         pilier = cfg["piliers"][nb_ia % len(cfg["piliers"])]
         produit = produit_le_moins_recent(produits, hist)
@@ -149,25 +164,40 @@ def main() -> int:
         suffixe = "" if len(images) == 1 else f"_{i}"
         images_ig.append(visuels.enregistrer_jpeg(visuels.format_instagram(img), dossier / f"{aujourdhui}{suffixe}.jpg"))
         images_tk.append(visuels.enregistrer_jpeg(visuels.format_tiktok(img), temp / f"tiktok{suffixe}.jpg"))
+    # Son : par défaut la musique du dossier musiques/ (elle remplace le son des vidéos).
+    # Note : « son: original » garde le son de la vidéo, « son: aucun » = silence,
+    #        « musique: fichier.mp3 » impose un morceau.
     musique = visuels.choisir_musique(MUSIQUES, [h.get("musique") for h in hist if h.get("musique")])
+    son = consignes.get("son", "").lower()
+    if consignes.get("musique"):
+        impose = MUSIQUES / consignes["musique"]
+        if impose.exists():
+            musique = impose
+        else:
+            print(f"::warning title=Musique introuvable::{consignes['musique']} n'est pas dans musiques/, choix au hasard.")
+    if son == "aucun":
+        musique = None
+    garder_son = son == "original" or (son != "musique" and not cfg_video.get("musique_sur_videos", True))
+    if not musique and son != "aucun":
+        garder_son = True          # pas de musique disponible : on garde le son d'origine
+    musique_choisie = musique
+
     video = (dossier if test else temp) / f"{aujourdhui}.mp4"
     if genre == "video":
-        _, a_son = montage.infos_video(videos[0])
-        if a_son and not cfg_video.get("musique_sur_videos", False):
-            musique = None   # la vidéo garde son propre son
-        montage.video_seule(videos[0], video, musique, cfg_video)
+        montage.video_seule(videos[0], video, musique, cfg_video, garder_son)
+        if garder_son and montage.infos_video(videos[0])[1]:
+            musique = None         # pour l'historique : c'est le son d'origine qui est utilisé
     elif videos:
         montage.montage(fichiers, dict(zip(photos, images_tk)), video, musique, cfg_video)
     else:
         visuels.creer_video(images_tk, video, musique, cfg_video)
-    print(f"Musique : {musique.name if musique else 'aucune (son de la vidéo ou dossier musiques/ vide)'}")
-
+    print(f"Son : {musique.name if musique else ('son d’origine' if garder_son else 'aucun')}")
     cfg_ig = cfg.get("instagram", {})
     formats_ig = list(cfg_ig.get("formats", ["post", "reel", "story"]))
-    if "post" in formats_ig and not images_ig:
-        formats_ig.remove("post")              # une vidéo seule n'a pas de photo pour le post
     if "reel" in formats_ig and genre not in cfg_ig.get("reel_si", ["video", "serie"]):
         formats_ig.remove("reel")              # Reel seulement pour une vidéo ou une série
+    if genre == "video" and "post" in formats_ig and "reel" in formats_ig:
+        formats_ig.remove("reel")              # une vidéo publiée dans le fil EST un Reel : pas de doublon
     print(f"Formats Instagram pour ce contenu ({genre}) : {formats_ig}")
     if test:
         apercu = legende
@@ -190,7 +220,7 @@ def main() -> int:
 
     # 3. Mise en ligne des images pour qu'Instagram puisse les lire (les vidéos sont envoyées directement)
     images_url = []
-    if "post" in formats_ig:
+    if "post" in formats_ig and images_ig:
         sha = commit_push(f"Média du {aujourdhui}")
         depot = os.environ["GITHUB_REPOSITORY"]
         images_url = [f"https://raw.githubusercontent.com/{depot}/{sha}/medias/{f.name}" for f in images_ig]
@@ -233,8 +263,25 @@ def main() -> int:
             annoter_erreur("Instagram", f"Token : {type(e).__name__}: {e}")
             erreurs.append("instagram_token")
     if compte:
+        def publier_post():
+            if genre == "video":   # vidéo dans le fil = Reel partagé dans le fil
+                return instagram.publier_reel(compte, video, legende, True)
+            if not videos:
+                return instagram.publier(compte, images_url, legende)
+            url_de = dict(zip(photos, images_url))
+            elements = [url_de[f] if f in url_de else
+                        montage.video_seule(f, temp / f"carrousel_{i}.mp4", musique_choisie, cfg_video,
+                                            garder_son, (1080, 1350))
+                        for i, f in enumerate(fichiers)]
+            try:
+                return instagram.publier(compte, elements, legende)
+            except Exception as e:
+                if not images_url:
+                    raise
+                print(f"::warning title=Carrousel avec vidéos refusé::{e} : nouvel essai avec les photos seules.")
+                return instagram.publier(compte, images_url, legende)
         if "post" in formats_ig:
-            tenter("instagram_post", lambda: instagram.publier(compte, images_url, legende))
+            tenter("instagram_post", publier_post)
         if "reel" in formats_ig:
             tenter("instagram_reel", lambda: instagram.publier_reel(
                 compte, video, legende, cfg_ig.get("reel_dans_le_fil", True)))

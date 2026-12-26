@@ -12,12 +12,16 @@ ENCODAGE = ["-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "y
             "-color_range", "tv", "-r", str(FPS)]
 AUDIO = ["-c:a", "aac", "-b:a", "160k", "-ar", "44100", "-ac", "2"]
 
-# Vidéo de n'importe quel format → 1080x1920 : la vidéo entière, posée sur un fond flou d'elle-même.
-FORMAT_9_16 = ("split=2[a][b];"
-               "[a]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
-               "boxblur=30:5,eq=brightness=-0.08[fond];"
-               "[b]scale=1080:1920:force_original_aspect_ratio=decrease[avant];"
-               f"[fond][avant]overlay=(W-w)/2:(H-h)/2,fps={FPS},setsar=1,format=yuv420p")
+def mise_au_format(l: int = 1080, h: int = 1920) -> str:
+    """Filtre : vidéo de n'importe quel format → l x h, la vidéo entière posée sur un fond flou d'elle-même."""
+    return ("split=2[a][b];"
+            f"[a]scale={l}:{h}:force_original_aspect_ratio=increase,crop={l}:{h},"
+            "boxblur=30:5,eq=brightness=-0.08[fond];"
+            f"[b]scale={l}:{h}:force_original_aspect_ratio=decrease[avant];"
+            f"[fond][avant]overlay=(W-w)/2:(H-h)/2,fps={FPS},setsar=1,format=yuv420p")
+
+
+FORMAT_9_16 = mise_au_format(1080, 1920)
 
 
 def est_video(p: Path) -> bool:
@@ -59,17 +63,15 @@ def _audio_musique(index: int, total: float, cfg_video: dict) -> str:
             f"afade=t=in:d=0.5,afade=t=out:st={total - fondu:.3f}:d={fondu:.3f}[a]")
 
 
-def video_seule(src: Path, sortie: Path, musique: Path | None, cfg_video: dict) -> Path:
-    """Une vraie vidéo mise en 9:16. Elle garde son propre son, sauf si musique_sur_videos: true
-    ou si elle n'en a pas (alors musique du dossier musiques/, ou silence)."""
+def video_seule(src: Path, sortie: Path, musique: Path | None, cfg_video: dict,
+                garder_son: bool = False, taille: tuple = (1080, 1920)) -> Path:
+    """Une vraie vidéo mise au format (9:16 par défaut, 4:5 pour un carrousel).
+    Son : celui d'origine si garder_son (et qu'elle en a un), sinon la musique, sinon silence."""
     duree, a_son = infos_video(src)
-    duree_max = float(cfg_video.get("duree_max_video", 90))
-    total = min(duree, duree_max)
-    garder_son = a_son and not cfg_video.get("musique_sur_videos", False)
-
+    total = min(duree, float(cfg_video.get("duree_max_video", 90)))
     cmd = ["-i", str(src)]
-    filtres = [f"[0:v]{FORMAT_9_16}[v]"]
-    if garder_son:
+    filtres = [f"[0:v]{mise_au_format(*taille)}[v]"]
+    if garder_son and a_son:
         filtres.append(f"[0:a]atrim=0:{total:.3f},asetpts=PTS-STARTPTS[a]")
     elif musique:
         cmd += ["-stream_loop", "-1", "-i", str(musique)]
@@ -80,7 +82,6 @@ def video_seule(src: Path, sortie: Path, musique: Path | None, cfg_video: dict) 
     _ffmpeg(*cmd, "-filter_complex", ";".join(filtres), "-map", "[v]", "-map", "[a]",
             "-t", f"{total:.3f}", *ENCODAGE, *AUDIO, "-movflags", "+faststart", str(sortie))
     return sortie
-
 
 def _clip_image(image: Path, sortie: Path, duree: float, zoom_avant: bool) -> None:
     images = int(round(duree * FPS))

@@ -128,26 +128,9 @@ def _publier_conteneur(compte: Compte, conteneur: str) -> str:
                 data={"creation_id": conteneur, "access_token": compte.token}).json()["id"]
 
 
-def publier(compte: Compte, images_url: list, legende: str) -> str:
-    """Une URL : post simple. Plusieurs (2 à 10) : carrousel."""
-    images_url = images_url[:10]
-    if len(images_url) == 1:
-        conteneur = _conteneur(compte, image_url=images_url[0], caption=legende)["id"]
-    else:
-        enfants = []
-        for url in images_url:
-            enfant = _conteneur(compte, image_url=url, is_carousel_item="true")["id"]
-            _attendre(compte, enfant)
-            enfants.append(enfant)
-        conteneur = _conteneur(compte, media_type="CAROUSEL",
-                               children=",".join(enfants), caption=legende)["id"]
-    _attendre(compte, conteneur)
-    return _publier_conteneur(compte, conteneur)
-
-
-def _publier_video(compte: Compte, video: Path, media_type: str, **champs) -> str:
-    """Envoi direct du fichier vidéo à Instagram (envoi « resumable »), sans URL publique."""
-    d = _conteneur(compte, media_type=media_type, upload_type="resumable", **champs)
+def _envoyer_video(compte: Compte, video: Path, **champs) -> str:
+    """Crée un conteneur vidéo et envoie le fichier directement (envoi « resumable »). Renvoie le conteneur."""
+    d = _conteneur(compte, upload_type="resumable", **champs)
     conteneur = d["id"]
     uri = d.get("uri") or f"https://rupload.facebook.com/ig-api-upload/{VERSION}/{conteneur}"
     taille = video.stat().st_size
@@ -155,8 +138,31 @@ def _publier_video(compte: Compte, video: Path, media_type: str, **champs) -> st
         "Authorization": f"OAuth {compte.token}", "offset": "0", "file_size": str(taille),
     })
     _attendre(compte, conteneur, essais=72)  # traitement vidéo : jusqu'à 6 min
+    return conteneur
+
+
+def publier(compte: Compte, elements: list, legende: str) -> str:
+    """Post du fil. elements : URL d'image (str) ou fichier vidéo 4:5 (Path).
+    Un seul élément image : post simple. Plusieurs (2 à 10) : carrousel photos et vidéos."""
+    elements = elements[:10]
+    if len(elements) == 1 and isinstance(elements[0], str):
+        conteneur = _conteneur(compte, image_url=elements[0], caption=legende)["id"]
+    else:
+        enfants = []
+        for e in elements:
+            if isinstance(e, Path):
+                enfant = _envoyer_video(compte, e, media_type="VIDEO", is_carousel_item="true")
+            else:
+                enfant = _conteneur(compte, image_url=e, is_carousel_item="true")["id"]
+                _attendre(compte, enfant)
+            enfants.append(enfant)
+        conteneur = _conteneur(compte, media_type="CAROUSEL",
+                               children=",".join(enfants), caption=legende)["id"]
+    _attendre(compte, conteneur)
     return _publier_conteneur(compte, conteneur)
 
+def _publier_video(compte: Compte, video: Path, media_type: str, **champs) -> str:
+    return _publier_conteneur(compte, _envoyer_video(compte, video, media_type=media_type, **champs))
 
 def publier_reel(compte: Compte, video: Path, legende: str, dans_le_fil: bool = True) -> str:
     return _publier_video(compte, video, "REELS", caption=legende,

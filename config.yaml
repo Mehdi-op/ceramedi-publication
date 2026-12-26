@@ -49,7 +49,9 @@ video:
   duree_par_image: 5       # secondes par image dans un diaporama (3 images = 15 s)
   transition: 0.6          # fondu enchaîné, pris sur la durée de l'image suivante
   volume_musique: 0.8      # 1 = volume d'origine du morceau
-  musique_sur_videos: false  # true = remplacer le son des vraies vidéos par la musique
+  musique_sur_videos: true   # la musique remplace le son des vraies vidéos (false = garder leur son)
+                           # au cas par cas, dans la note .txt : « son: original », « son: aucun »
+                           # ou « musique: nom-du-morceau.mp3 »
   duree_max_video: 90      # secondes : les vidéos plus longues sont coupées (Story : 59 s max)
 
 # Phrase ajoutée à la légende quand le visuel est généré par IA.

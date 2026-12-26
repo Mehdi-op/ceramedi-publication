@@ -1,7 +1,11 @@
 Déposez ici les photos (jpg, png, heic) et vidéos (mp4, mov...) à publier.
 - une photo seule : post + Story + TikTok
-- une vidéo : Reel + Story + TikTok (avec son propre son)
-- un DOSSIER de plusieurs photos et/ou vidéos : carrousel + Reel + Story + TikTok
+- une vidéo : post (vidéo dans le fil, au format Reel) + Story + TikTok
+- un DOSSIER de plusieurs photos et/ou vidéos : carrousel (photos et vidéos) + Reel + Story + TikTok
+Son : la musique du dossier musiques/ remplace le son des vidéos. Pour changer, ajoutez dans la note :
+  son: original              (garder le son de la vidéo)
+  son: aucun                 (vidéo muette)
+  musique: nom-du-morceau.mp3 (imposer un morceau du dossier musiques/)
 Vidéos : moins de 50 Mo de préférence (limite GitHub : 100 Mo par fichier).
 
 Elles sont publiées dans l'ordre alphabétique : préfixez-les par une date
