@@ -1,1 +1,20 @@
-[]
+[
+  {
+    "date": "2026-12-26",
+    "heure": "16:08",
+    "source": "photo",
+    "genre": "photo",
+    "pilier": "photo",
+    "produit": "GW/SG-T",
+    "sujet": "Présentation du sac de 25 kg de pâte faïence claire en poudre pour coulage GW/SG-T.",
+    "photo": "GWSG-T.jpg",
+    "images_ia": null,
+    "musique": "essai-ambiance-atelier.mp3",
+    "medias": [
+      "medias/2026-12-26.jpg"
+    ],
+    "instagram_post": "17918506128573477",
+    "instagram_story": "18086838083727713",
+    "publie": true
+  }
+]
