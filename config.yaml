@@ -15,6 +15,7 @@ marque:
   public: "artisans céramistes, potiers et ateliers"
   ton: "professionnel, chaleureux et pédagogique ; vouvoiement ; emojis avec parcimonie"
   appel_action: "Commande sur WhatsApp : écrivez-nous en message privé ou rendez-vous sur ceramedi.com."
+  appel_action_court: "Commande sur WhatsApp, lien en bio."   # fin des légendes TikTok
 
 # Types de posts, utilisés à tour de rôle pour les visuels IA.
 piliers:
@@ -24,8 +25,8 @@ piliers:
   - inspiration : pièces réalisables avec nos matières
   - question à la communauté
 
-hashtags_fixes: ["#ceramique", "#faience", "#poterie"]
-nb_hashtags: 12          # total, hashtags fixes compris (Instagram en autorise 30)
+hashtags_fixes: ["#ceramique", "#faience"]
+nb_hashtags: 5           # total, hashtags fixes compris : 3 à 5 spécialisés marchent mieux qu'une longue liste
 
 # Les couleurs des images IA viennent de produits.yaml
 # (champ "visuel" pour la matière crue, "couleur_apres_cuisson" pour les pièces finies).
@@ -49,6 +50,8 @@ video:
   duree_par_image: 5       # secondes par image dans un diaporama (3 images = 15 s)
   transition: 0.6          # fondu enchaîné, pris sur la durée de l'image suivante
   volume_musique: 0.8      # 1 = volume d'origine du morceau
+  texte_ecran: true        # accroche affichée en gros au début de chaque vidéo
+  duree_texte_ecran: 3.5   # secondes
   musique_sur_videos: true   # la musique remplace le son des vraies vidéos (false = garder leur son)
                            # au cas par cas, dans la note .txt : « son: original », « son: aucun »
                            # ou « musique: nom-du-morceau.mp3 »

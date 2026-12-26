@@ -148,3 +148,39 @@ def couper(src: Path, sortie: Path, duree_max: float) -> Path:
         return src
     _ffmpeg("-i", str(src), "-t", f"{duree_max:.3f}", *ENCODAGE, *AUDIO, "-movflags", "+faststart", str(sortie))
     return sortie
+
+
+POLICES = ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+           "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+           "C:/Windows/Fonts/arialbd.ttf"]
+
+
+def ajouter_texte_ecran(video: Path, lignes: list, sortie: Path, cfg_video: dict) -> Path:
+    """Affiche l'accroche en gros sur les premières secondes (la plupart des vidéos sont regardées sans le son)."""
+    import shutil
+    import textwrap
+    police = next((p for p in POLICES if Path(p).exists()), None)
+    if not lignes or police is None:
+        if police is None:
+            print("::warning title=Texte à l'écran::aucune police trouvée, vidéo sans texte.")
+        return video
+    morceaux = [l for ligne in lignes for l in textwrap.wrap(ligne, 30)][:4]
+    plus_longue = max(len(l) for l in morceaux)
+    taille = max(44, min(80, int(940 / (0.6 * plus_longue))))
+    pas = int(taille * 1.55)
+    d = float(cfg_video.get("duree_texte_ecran", 3.5))
+    alpha = f"if(lt(t,0.3),t/0.3,if(lt(t,{d - 0.4}),1,max(0,({d}-t)/0.4)))"
+    with tempfile.TemporaryDirectory() as tmp:
+        # Fichiers copiés dans un dossier de travail : évite les soucis d'échappement des chemins dans ffmpeg.
+        shutil.copy(police, Path(tmp) / "police.ttf")
+        filtres = []
+        for i, morceau in enumerate(morceaux):   # une ligne = un drawtext centré, avec son fond
+            (Path(tmp) / f"l{i}.txt").write_bytes(morceau.encode("utf-8"))
+            filtres.append(
+                f"drawtext=fontfile=police.ttf:textfile=l{i}.txt:fontcolor=white:fontsize={taille}:"
+                f"box=1:boxcolor=black@0.5:boxborderw=18:x=(w-text_w)/2:y=h*0.16+{i * pas}:"
+                f"enable='between(t,0,{d})':alpha='{alpha}'")
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(video.resolve()), "-vf", ",".join(filtres),
+                        *ENCODAGE, "-c:a", "copy", "-movflags", "+faststart", str(sortie.resolve())],
+                       check=True, cwd=tmp)
+    return sortie

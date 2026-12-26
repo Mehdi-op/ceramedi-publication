@@ -3,7 +3,9 @@ import base64
 import io
 import json
 import os
+import re
 import time
+import unicodedata
 
 from PIL import Image
 
@@ -44,6 +46,23 @@ def _appel(cfg_ia: dict, messages: list) -> dict:
                 time.sleep(15)
     raise derniere
 
+# Formules d'accroche (inspirées des skills social / social-captions / hook-generator),
+# adaptées à un fournisseur B2B de matières céramiques. L'IA en choisit une différente chaque jour.
+FORMULES = {
+    "chiffre": "ouvrir sur un chiffre réel du catalogue (format, plage de cuisson, retrait...)",
+    "conseil pratique": "« Pour [résultat concret], [geste ou réglage] » puis l'explication",
+    "erreur à éviter": "« Erreur fréquente au [tournage/coulage/séchage] : ... » puis la bonne pratique",
+    "idée reçue": "« Idée reçue : ... » puis « En réalité : ... », appuyé sur le catalogue",
+    "comparaison": "deux options réelles comparées (ex. pâte plastique ou poudre pour coulage), en tranchant selon l'usage",
+    "problème / solution": "un problème concret d'atelier, puis ce que le produit apporte, sans promesse",
+    "étapes": "« De la [matière] à la pièce : 1) ... 2) ... 3) ... »",
+    "coulisses": "ce qu'on voit vraiment dans l'atelier ou le stock, décrit concrètement",
+    "question": "une vraie question ouverte aux céramistes (seule formule où la 1re ligne est une question)",
+}
+HASHTAGS_INTERDITS = {"#fyp", "#foryou", "#foryoupage", "#pourtoi", "#viral", "#instagood",
+                      "#like4like", "#follow", "#explore", "#trending"}
+
+
 def _systeme(cfg: dict, produits: list) -> str:
     m = cfg["marque"]
     catalogue = json.dumps(
@@ -56,24 +75,50 @@ Public : {m['public']}
 Ton : {m['ton']}
 Catalogue (seules informations produit fiables) : {catalogue}
 
-Règles impératives :
-- Écris en français, pour Instagram et TikTok.
-- N'invente JAMAIS de chiffre, de prix, de température, de délai, de certification
-  ou de caractéristique absente du catalogue ou de la note fournie. Reste général sinon.
-- Pas de promesse ni de superlatif invérifiable (« garantit », « idéal », « parfait »,
-  « confort de travail »...) : décris ce que dit le catalogue, sans l'enjoliver.
-- Aucune promesse de santé ou de sécurité. Si tu parles de poudres, ne minimise pas
-  la question des poussières.
-- Légende de 400 à 900 caractères : une première ligne d'accroche, puis le corps,
-  puis cet appel à l'action : « {m['appel_action']} »
-- Pas de hashtags dans la légende : donne-les à part.
-- Réponds uniquement en JSON."""
+FIABILITÉ (impératif)
+- N'invente JAMAIS de chiffre, prix, température, délai, certification, caractéristique,
+  témoignage de client, avis, résultat obtenu ou anecdote vécue. Seuls le catalogue et la note font foi.
+- Pas de promesse ni de superlatif invérifiable (« garantit », « idéal », « parfait », « le meilleur »).
+- Aucune promesse de santé ou de sécurité. Pour les poudres, ne minimise pas la question des poussières.
+
+ACCROCHE
+- La première ligne porte le message et tient en 125 caractères maximum (c'est ce qui s'affiche
+  avant « plus »). Elle doit donner envie de lire en 5 à 10 mots, avec un fait concret.
+- Pas d'emoji sur la première ligne. Ne commence ni par « Nous », ni par « Découvrez ».
+- Pas de question en première ligne, sauf avec la formule « question ».
+- Place le mot-clé principal (produit, technique : tournage, coulage, faïence...) dans les 2 premières phrases.
+
+STYLE
+- Écris comme un artisan qui parle à d'autres artisans : précis, concret, chaleureux, vouvoiement.
+- Paragraphes courts séparés par une ligne vide, mais pas une phrase par ligne sur tout le texte.
+- À proscrire : tiret cadratin (—), « ce n'est pas X, c'est Y », questions auxquelles tu réponds
+  toi-même (« Le résultat ? ... »), formules toutes faites (« Plongez dans », « Libérez »,
+  « Le secret de », « Vous l'attendiez »), appâts à engagement (« Qu'en pensez-vous ? »,
+  « Likez si », « Identifiez un ami »), emojis utilisés comme puces. 0 à 3 emojis au total.
+- UN seul appel à l'action, à la fin : « {m['appel_action']} »
+
+HASHTAGS
+- 3 à 5 hashtags spécialisés (céramique, faïence, tournage, coulage, poterie, Tunisie...), sans accents.
+- Jamais de hashtags génériques : {", ".join(sorted(HASHTAGS_INTERDITS))}.
+- Pas de hashtags dans le texte des légendes : donne-les à part.
+
+Réponds uniquement en JSON."""
 
 
-def _derniers_sujets(hist: list, n: int = 30) -> str:
-    sujets = [h.get("sujet", "") for h in hist[-n:] if h.get("sujet")]
-    return "\n".join(f"- {s}" for s in sujets) or "(aucun)"
+def _formules_disponibles(hist: list) -> str:
+    recentes = [h.get("formule") for h in hist[-3:] if h.get("formule")]
+    dispo = {k: v for k, v in FORMULES.items() if k not in recentes} or FORMULES
+    return "\n".join(f"- {k} : {v}" for k, v in dispo.items())
 
+
+def _champs_texte(cfg: dict) -> str:
+    """Partie commune du JSON demandé : les textes Instagram, TikTok et l'accroche à l'écran."""
+    court = cfg["marque"].get("appel_action_court", cfg["marque"]["appel_action"])
+    return f'''"formule": "nom exact de la formule d'accroche choisie dans la liste",
+  "legende_instagram": "300 à 900 caractères : accroche (1re ligne), puis 2 ou 3 paragraphes courts, puis l'appel à l'action",
+  "legende_tiktok": "100 à 300 caractères : la même accroche raccourcie (80 caractères max), 1 ou 2 phrases, puis : {court}",
+  "texte_ecran": ["1 ou 2 lignes affichées sur la vidéo les 3 premières secondes, 3 à 6 mots chacune, sans emoji ni hashtag : l'accroche en très court"],
+  "hashtags": ["#...", "3 à 5 au total"]'''
 
 def depuis_ia(cfg: dict, produits: list, produit: dict, pilier: str, hist: list, nb_images: int = 1) -> dict:
     if nb_images > 1:
@@ -100,13 +145,15 @@ Consignes pour les images :
 Sujets déjà publiés, à ne pas répéter :
 {_derniers_sujets(hist)}
 
+Formules d'accroche possibles (choisis la plus adaptée au type de post) :
+{_formules_disponibles(hist)}
+
 Réponds avec ce JSON :
 {{
   "sujet": "résumé du post en une phrase",
   "prompts_image": ["{nb_images} description(s) EN ANGLAIS (60 mots maximum chacune) d'une photo réaliste : sujet précis avec sa couleur exacte, matière, lieu, lumière naturelle, cadrage vertical. Pas de texte, pas de logo, pas de visage."],
   "couleur_image": "contrainte de couleur EN ANGLAIS, courte, tirée du produit : couleur de la matière crue et/ou couleur après cuisson, plus les couleurs à exclure",
-  "legende": "...",
-  "hashtags": ["#...", "..."]
+  {_champs_texte(cfg)}
 }}"""
     contenu = _appel(cfg["ia"], [
         {"role": "system", "content": _systeme(cfg, produits)},
@@ -137,12 +184,14 @@ Décris uniquement ce qui est réellement visible ; appuie-toi sur la note pour 
 Sujets déjà publiés, à ne pas répéter :
 {_derniers_sujets(hist)}
 
+Formules d'accroche possibles :
+{_formules_disponibles(hist)}
+
 Réponds avec ce JSON :
 {{
   "sujet": "résumé du post en une phrase",
   "produit": "nom du produit du catalogue concerné, ou null",
-  "legende": "...",
-  "hashtags": ["#...", "..."]
+  {_champs_texte(cfg)}
 }}"""
     parts = [{"type": "text", "text": consigne}]
     parts += [{"type": "image_url", "image_url": {"url": _data_uri(img)}} for img in images[:10]]
@@ -151,17 +200,34 @@ Réponds avec ce JSON :
         {"role": "user", "content": parts},
     ])
 
-def assembler(cfg: dict, contenu: dict, source: str) -> tuple[str, str]:
-    """Renvoie (légende Instagram, titre TikTok)."""
+def _nettoyer(texte: str) -> str:
+    """Dernières corrections de style, au cas où l'IA aurait laissé passer quelque chose."""
+    texte = texte.replace(" — ", ", ").replace("—", ", ").replace(" – ", ", ")
+    return re.sub(r"\n{3,}", "\n\n", texte).strip()
+
+
+def hashtags(cfg: dict, contenu: dict) -> list:
     tags = []
     for t in cfg.get("hashtags_fixes", []) + list(contenu.get("hashtags", [])):
-        t = "#" + str(t).lstrip("#").replace(" ", "").lower()
-        if t.lower() not in (x.lower() for x in tags):
+        t = unicodedata.normalize("NFKD", str(t).lstrip("#").replace(" ", "").lower())
+        t = "#" + "".join(ch for ch in t if not unicodedata.combining(ch))
+        if len(t) > 1 and t not in tags and t not in HASHTAGS_INTERDITS:
             tags.append(t)
-    tags = tags[: min(int(cfg.get("nb_hashtags", 12)), 30)]
+    return tags[: max(1, min(int(cfg.get("nb_hashtags", 5)), 30))]
 
-    corps = contenu["legende"].strip()
+
+def assembler(cfg: dict, contenu: dict, source: str) -> tuple[str, str]:
+    """Renvoie (légende Instagram, légende TikTok), hashtags compris."""
+    tags = " ".join(hashtags(cfg, contenu))
+    instagram = _nettoyer(contenu.get("legende_instagram") or contenu.get("legende", ""))
     if source == "ia" and cfg.get("mention_ia"):
-        corps += "\n\n" + cfg["mention_ia"]
-    texte = corps + "\n\n" + " ".join(tags)
-    return texte[:2200], texte[:2200]
+        instagram += "\n\n" + cfg["mention_ia"]
+    tiktok = _nettoyer(contenu.get("legende_tiktok") or instagram[:300])
+    return (instagram + "\n\n" + tags)[:2200], (tiktok + "\n\n" + tags)[:2200]
+
+
+def texte_ecran(contenu: dict) -> list:
+    lignes = contenu.get("texte_ecran") or []
+    if isinstance(lignes, str):
+        lignes = [lignes]
+    return [_nettoyer(str(l)) for l in lignes if str(l).strip()][:2]

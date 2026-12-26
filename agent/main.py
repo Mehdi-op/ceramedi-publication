@@ -192,6 +192,12 @@ def main() -> int:
     else:
         visuels.creer_video(images_tk, video, musique, cfg_video)
     print(f"Son : {musique.name if musique else ('son d’origine' if garder_son else 'aucun')}")
+    accroche_ecran = texte.texte_ecran(contenu)
+    if cfg_video.get("texte_ecran", True) and accroche_ecran:
+        avec_texte = video.with_name(video.stem + "_texte.mp4")
+        if montage.ajouter_texte_ecran(video, accroche_ecran, avec_texte, cfg_video) == avec_texte:
+            avec_texte.replace(video)      # même nom de fichier, version avec le texte
+        print(f"Texte à l'écran : {' / '.join(accroche_ecran)}")
     cfg_ig = cfg.get("instagram", {})
     formats_ig = list(cfg_ig.get("formats", ["post", "reel", "story"]))
     if "reel" in formats_ig and genre not in cfg_ig.get("reel_si", ["video", "serie"]):
@@ -201,7 +207,9 @@ def main() -> int:
     print(f"Formats Instagram pour ce contenu ({genre}) : {formats_ig}")
     if test:
         apercu = legende
-        apercu += f"\n\n---\nContenu : {genre}\nFormats Instagram : {formats_ig}\nMusique : {musique.name if musique else 'aucune'}"
+        apercu += f"\n\n---\nTikTok :\n{titre_tiktok}"
+        apercu += f"\n\n---\nFormule : {contenu.get('formule')}\nTexte à l'écran : {' / '.join(accroche_ecran)}"
+        apercu += f"\nContenu : {genre}\nFormats Instagram : {formats_ig}\nMusique : {musique.name if musique else 'aucune'}"
         if source == "ia":
             apercu += f"\nImages : {', '.join(fournisseurs_image)}\nCouleurs : {contenu.get('couleur_image')}"
             for i, prompt in enumerate(contenu["prompts_image"], 1):
@@ -232,7 +240,7 @@ def main() -> int:
 
     # 4. Publication : chaque format indépendamment, un échec n'empêche pas les autres
     resultat = {"date": aujourdhui, "heure": f"{maintenant:%H:%M}", "source": source,
-                "genre": genre, "pilier": pilier, "produit": produit_nom, "sujet": contenu.get("sujet"),
+                "genre": genre, "pilier": pilier, "formule": contenu.get("formule"), "produit": produit_nom, "sujet": contenu.get("sujet"),
                 "photo": element.name if element else None, "images_ia": fournisseurs_image or None,
                 "musique": musique.name if musique else None, "medias": [f"medias/{f.name}" for f in images_ig]}
     erreurs, reussites = [], []
