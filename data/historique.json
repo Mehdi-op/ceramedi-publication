@@ -1,1 +1,21 @@
-[]
+[
+  {
+    "date": "2026-12-26",
+    "heure": "19:14",
+    "source": "photo",
+    "genre": "photo",
+    "pilier": "photo",
+    "formule": "chiffre",
+    "produit": "GW/SG-T",
+    "sujet": "Présentation du sac de 25 kg de pâte faïence GW/SG-T pour le coulage",
+    "photo": "GWSG-T.jpg",
+    "images_ia": null,
+    "musique": "lofi-work.mp3",
+    "medias": [
+      "medias/2026-12-26.jpg"
+    ],
+    "instagram_post": "17936048739427927",
+    "instagram_story": "18159664492466522",
+    "publie": true
+  }
+]
