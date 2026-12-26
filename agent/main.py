@@ -52,6 +52,18 @@ def prochaines_photos() -> tuple[Path, list, str] | None:
                 return element, medias, "\n".join(notes)
     return None
 
+def element_publie(nom: str) -> tuple[Path, list, str]:
+    """Élément déjà rangé dans photos/publiees/ (pour un rattrapage) : (élément, fichiers, note)."""
+    element = PUBLIEES / nom
+    if element.is_dir():
+        medias = sorted((p for p in element.iterdir() if _est_media(p)), key=lambda p: p.name.lower())
+        return element, medias, "\n".join(n.read_text(encoding="utf-8").strip() for n in sorted(element.glob("*.txt")))
+    if not element.exists():
+        raise FileNotFoundError(f"rattrapage impossible : {nom} n'est plus dans photos/publiees/")
+    note = element.with_suffix(".txt")
+    return element, [element], note.read_text(encoding="utf-8").strip() if note.exists() else ""
+
+
 def lire_consignes(note: str) -> tuple[str, dict]:
     """Lignes « son: original|musique|aucun » et « musique: fichier.mp3 » de la note : consignes de montage,
     retirées du texte envoyé à l'IA."""
@@ -99,6 +111,13 @@ def main() -> int:
     maintenant = datetime.now(ZoneInfo(cfg.get("fuseau", "Europe/Paris")))
     aujourdhui = maintenant.date().isoformat()
 
+    # Rattrapage : un format a échoué plus tôt aujourd'hui alors que d'autres sont passés
+    # (ex. Story publiée, post refusé). Le lancement suivant ne republie que ce qui manque.
+    max_rattrapages = int(cfg.get("max_rattrapages", 2))
+    en_attente = None if test else next(
+        (h for h in reversed(hist) if h.get("date") == aujourdhui and h.get("a_rattraper")
+         and h.get("rattrapages", 0) < max_rattrapages), None)
+
     if not cfg.get("actif", True) and not (test or force):
         print("Agent désactivé dans config.yaml (actif: false).")
         return 0
@@ -106,7 +125,7 @@ def main() -> int:
         if maintenant.hour < int(cfg.get("heure_publication", 18)):
             print(f"Il est {maintenant:%H:%M}, trop tôt : rien à faire.")
             return 0
-        if any(h.get("date") == aujourdhui and h.get("publie") for h in hist):
+        if not en_attente and any(h.get("date") == aujourdhui and h.get("publie") for h in hist):
             print("Le post du jour est déjà publié.")
             return 0
     if not produits:
@@ -114,10 +133,25 @@ def main() -> int:
         return 1
 
     # 1. Contenu : vraies photos/vidéos s'il en reste, sinon visuels IA réalistes
-    suivant = prochaines_photos()
+    suivant = None if en_attente else prochaines_photos()
     fournisseurs_image = []
     cfg_video = cfg.get("video") or {}
-    if suivant:
+    if en_attente:
+        # Même contenu, même texte (pas de nouvel appel à l'IA), seuls les formats manquants seront publiés
+        e = en_attente
+        print(f"::notice title=Rattrapage::formats à republier : {', '.join(e['a_rattraper'])}")
+        source, genre, produit_nom, pilier, contenu = e["source"], e["genre"], e.get("produit"), e.get("pilier"), e["contenu"]
+        fournisseurs_image = e.get("images_ia") or []
+        if source == "photo":
+            element, fichiers, note = element_publie(e["photo"])
+            note, consignes = lire_consignes(note)
+            photos = [f for f in fichiers if _est_image(f)]
+            videos = [f for f in fichiers if montage.est_video(f)]
+        else:
+            element, fichiers, photos, videos, consignes = None, [], [], [], {}
+            photos_ia = [RACINE / m for m in e.get("medias", [])]
+        images = [visuels.ouvrir_photo(f) for f in (photos if source == "photo" else photos_ia)]
+    elif suivant:
         source = "photo"
         element, fichiers, note = suivant
         note, consignes = lire_consignes(note)
@@ -168,6 +202,8 @@ def main() -> int:
     # Note : « son: original » garde le son de la vidéo, « son: aucun » = silence,
     #        « musique: fichier.mp3 » impose un morceau.
     musique = visuels.choisir_musique(MUSIQUES, [h.get("musique") for h in hist if h.get("musique")])
+    if en_attente and en_attente.get("musique") and (MUSIQUES / en_attente["musique"]).exists():
+        musique = MUSIQUES / en_attente["musique"]       # rattrapage : même morceau que la première fois
     son = consignes.get("son", "").lower()
     if consignes.get("musique"):
         impose = MUSIQUES / consignes["musique"]
@@ -226,6 +262,11 @@ def main() -> int:
     elif reseaux == "instagram-post":         # rattrapage : uniquement le post du fil
         formats_ig = [f for f in formats_ig if f == "post"]
     tiktok_actif = cfg.get("tiktok", {}).get("actif", True) and reseaux in ("tiktok", "tous")
+    if en_attente:                            # rattrapage : uniquement ce qui a échoué
+        manquants = set(en_attente["a_rattraper"])
+        formats_ig = [f for f in formats_ig if f"instagram_{f}" in manquants]
+        tiktok_actif = tiktok_actif and "tiktok" in manquants
+    prevus = [f"instagram_{f}" for f in formats_ig] + (["tiktok"] if tiktok_actif else [])
     print(f"::notice title=Publication demandée::réseau choisi « {reseaux} » ; Instagram : "
           f"{', '.join(formats_ig) or 'rien'} ; TikTok : {'oui' if tiktok_actif else 'non'}")
 
@@ -245,7 +286,8 @@ def main() -> int:
     resultat = {"date": aujourdhui, "heure": f"{maintenant:%H:%M}", "source": source,
                 "genre": genre, "pilier": pilier, "formule": contenu.get("formule"), "produit": produit_nom, "sujet": contenu.get("sujet"),
                 "photo": element.name if element else None, "images_ia": fournisseurs_image or None,
-                "musique": musique.name if musique else None, "medias": [f"medias/{f.name}" for f in images_ig]}
+                "musique": musique.name if musique else None, "medias": [f"medias/{f.name}" for f in images_ig],
+                "contenu": contenu}
     erreurs, reussites = [], []
 
     def tenter(nom: str, action) -> None:
@@ -310,7 +352,26 @@ def main() -> int:
         tenter("tiktok", publier_tiktok)
 
     # 5. Historique et rangement des photos
+    restants = [n for n in prevus if n not in reussites]
+    if en_attente:
+        e = en_attente
+        for nom in reussites:
+            e[nom] = resultat[nom]
+            e.pop(f"{nom}_erreur", None)
+        for nom in erreurs:
+            if f"{nom}_erreur" in resultat:
+                e[f"{nom}_erreur"] = resultat[f"{nom}_erreur"]
+        e["rattrapages"] = e.get("rattrapages", 0) + 1
+        e["a_rattraper"] = restants
+        if restants and e["rattrapages"] >= max_rattrapages:
+            print(f"::warning title=Rattrapage abandonné::{', '.join(restants)} toujours en échec après "
+                  f"{max_rattrapages} rattrapages : à republier à la main si besoin.")
+        enregistrer_historique(hist)
+        commit_push(f"Rattrapage du {aujourdhui}" + (f" (échec : {', '.join(erreurs)})" if erreurs else ""))
+        return 1 if erreurs else 0
     resultat["publie"] = bool(reussites)
+    # Si une partie seulement est passée, le lancement suivant rattrape le reste (même contenu)
+    resultat["a_rattraper"] = restants if reussites else []
     if element and resultat["publie"]:
         PUBLIEES.mkdir(parents=True, exist_ok=True)
         a_ranger = [element] if element.is_dir() else [element, element.with_suffix(".txt")]

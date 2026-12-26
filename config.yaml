@@ -4,6 +4,7 @@
 
 actif: false             # false = l'agent ne publie plus, sans toucher au workflow
 heure_publication: 18    # heure locale de publication
+max_rattrapages: 2       # si un format échoue (ex. post refusé, Story passée), nouveaux essais aux passages suivants (19 h, 20 h)
 fuseau: Europe/Paris
 
 marque:

@@ -6,6 +6,7 @@ on:
     # Le script ne publie qu'une fois par jour, à partir de 18 h heure de Paris.
     - cron: "0 16 * * *"
     - cron: "0 17 * * *"
+    - cron: "0 18 * * *"   # rattrapage d'un format qui aurait échoué
   workflow_dispatch:
     inputs:
       mode:
