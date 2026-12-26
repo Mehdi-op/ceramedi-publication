@@ -105,6 +105,11 @@ HASHTAGS
 Réponds uniquement en JSON."""
 
 
+def _derniers_sujets(hist: list, n: int = 30) -> str:
+    sujets = [h.get("sujet", "") for h in hist[-n:] if h.get("sujet")]
+    return "\n".join(f"- {s}" for s in sujets) or "(aucun)"
+
+
 def _formules_disponibles(hist: list) -> str:
     recentes = [h.get("formule") for h in hist[-3:] if h.get("formule")]
     dispo = {k: v for k, v in FORMULES.items() if k not in recentes} or FORMULES
