@@ -80,7 +80,7 @@ def main() -> int:
     maintenant = datetime.now(ZoneInfo(cfg.get("fuseau", "Europe/Paris")))
     aujourdhui = maintenant.date().isoformat()
 
-    if not cfg.get("actif", True) and not test:
+    if not cfg.get("actif", True) and not (test or force):
         print("Agent désactivé dans config.yaml (actif: false).")
         return 0
     if not (test or force):
@@ -149,6 +149,11 @@ def main() -> int:
 
     cfg_ig = cfg.get("instagram", {})
     formats_ig = cfg_ig.get("formats", ["post", "reel", "story"])
+    reseaux = os.environ.get("RESEAUX", "tous") if force else "tous"   # choix possible au lancement manuel
+    if reseaux == "tiktok":
+        formats_ig = []
+    tiktok_actif = cfg.get("tiktok", {}).get("actif", True) and reseaux in ("tiktok", "tous")
+    print(f"Réseaux : {reseaux} (Instagram : {formats_ig or 'non'}, TikTok : {'oui' if tiktok_actif else 'non'})")
 
     # 3. Mise en ligne des images pour qu'Instagram puisse les lire (les vidéos sont envoyées directement)
     images_url = []
@@ -210,7 +215,7 @@ def main() -> int:
         enregistrer_secret("TIKTOK_REFRESH_TOKEN", refresh)
         return tiktok.publier(acces, video, titre_tiktok,
                               cfg.get("tiktok", {}).get("confidentialite", "SELF_ONLY"), ia=(source == "ia"))
-    if cfg.get("tiktok", {}).get("actif", True):
+    if tiktok_actif:
         tenter("tiktok", publier_tiktok)
 
     # 5. Historique et rangement des photos

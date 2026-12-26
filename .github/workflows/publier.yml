@@ -13,6 +13,11 @@ on:
         type: choice
         options: [test, publier]
         default: test
+      reseaux:
+        description: "En mode publier : où publier"
+        type: choice
+        options: [instagram, tiktok, tous]
+        default: instagram
 
 permissions:
   contents: write   # enregistrer l'image et l'historique
@@ -44,6 +49,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TEST: ${{ inputs.mode == 'test' && '1' || '0' }}
           FORCE: ${{ inputs.mode == 'publier' && '1' || '0' }}
+          RESEAUX: ${{ inputs.reseaux || 'tous' }}
           FICHIER_SECRETS: ${{ runner.temp }}/secrets.env
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
