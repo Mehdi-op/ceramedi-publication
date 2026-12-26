@@ -137,7 +137,7 @@ def _champs_texte(cfg: dict) -> str:
     return f'''"formule": "nom exact de la formule d'accroche choisie dans la liste",
   "legende_instagram": "300 à 900 caractères : accroche (1re ligne), puis 2 ou 3 paragraphes courts, puis l'appel à l'action",
   "legende_tiktok": "100 à 300 caractères : la même accroche raccourcie (80 caractères max), 1 ou 2 phrases, puis : {court}",
-  "texte_ecran": ["1 ou 2 lignes affichées sur la vidéo les 3 premières secondes, 3 à 6 mots chacune, sans emoji ni hashtag : l'accroche en très court"],
+  "texte_ecran": ["1 ou 2 lignes affichées sur la vidéo les 3 premières secondes, 3 à 6 mots chacune, sans emoji ni hashtag : l'accroche en très court. La 1re ligne contient TOUJOURS le nom exact du produit (ex. « GW/SG-T »)"],
   "hashtags": ["#...", "3 à 5 au total"]'''
 
 def depuis_ia(cfg: dict, produits: list, produit: dict, pilier: str, hist: list, nb_images: int = 1) -> dict:
@@ -246,8 +246,12 @@ def assembler(cfg: dict, contenu: dict, source: str) -> tuple[str, str]:
     return (instagram + "\n\n" + tags)[:2200], (tiktok + "\n\n" + tags)[:2200]
 
 
-def texte_ecran(contenu: dict) -> list:
+def texte_ecran(contenu: dict, produit: str | None = None) -> list:
+    """Lignes à afficher sur la vidéo ; le nom du produit y figure toujours."""
     lignes = contenu.get("texte_ecran") or []
     if isinstance(lignes, str):
         lignes = [lignes]
-    return [_nettoyer(str(l)) for l in lignes if str(l).strip()][:2]
+    lignes = [_nettoyer(str(l)) for l in lignes if str(l).strip()][:2]
+    if produit and lignes and not any(produit.lower() in l.lower() for l in lignes):
+        lignes = [produit] + lignes[:1]
+    return lignes
