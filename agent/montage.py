@@ -1,0 +1,149 @@
+"""Vraies vidéos : mise au format 9:16, montage photos + vidéos, extraits pour l'IA."""
+import re
+import subprocess
+import tempfile
+from pathlib import Path
+
+from PIL import Image
+
+EXT_VIDEOS = {".mp4", ".mov", ".m4v", ".webm", ".avi", ".mkv"}
+FPS = 30
+ENCODAGE = ["-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
+            "-color_range", "tv", "-r", str(FPS)]
+AUDIO = ["-c:a", "aac", "-b:a", "160k", "-ar", "44100", "-ac", "2"]
+
+# Vidéo de n'importe quel format → 1080x1920 : la vidéo entière, posée sur un fond flou d'elle-même.
+FORMAT_9_16 = ("split=2[a][b];"
+               "[a]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
+               "boxblur=30:5,eq=brightness=-0.08[fond];"
+               "[b]scale=1080:1920:force_original_aspect_ratio=decrease[avant];"
+               f"[fond][avant]overlay=(W-w)/2:(H-h)/2,fps={FPS},setsar=1,format=yuv420p")
+
+
+def est_video(p: Path) -> bool:
+    return p.is_file() and p.suffix.lower() in EXT_VIDEOS
+
+
+def _ffmpeg(*args: str) -> None:
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *args], check=True)
+
+
+def infos_video(p: Path) -> tuple[float, bool]:
+    """(durée en secondes, a une piste son)."""
+    sortie = subprocess.run(["ffmpeg", "-i", str(p)], capture_output=True, text=True).stderr
+    m = re.search(r"Duration: (\d+):(\d+):([\d.]+)", sortie)
+    if not m:
+        raise ValueError(f"Vidéo illisible : {p.name}")
+    duree = int(m[1]) * 3600 + int(m[2]) * 60 + float(m[3])
+    return duree, bool(re.search(r"Stream #.*Audio:", sortie))
+
+
+def images_de_video(p: Path, nombre: int = 3) -> list:
+    """Quelques images extraites de la vidéo, pour que l'IA « voie » son contenu."""
+    duree, _ = infos_video(p)
+    images = []
+    with tempfile.TemporaryDirectory() as tmp:
+        for i in range(nombre):
+            instant = duree * (i + 1) / (nombre + 1)
+            sortie = Path(tmp) / f"{i}.jpg"
+            _ffmpeg("-ss", f"{instant:.2f}", "-i", str(p), "-frames:v", "1", str(sortie))
+            if sortie.exists():
+                images.append(Image.open(sortie).convert("RGB"))
+    return images
+
+
+def _audio_musique(index: int, total: float, cfg_video: dict) -> str:
+    volume = float(cfg_video.get("volume_musique", 0.8))
+    fondu = min(1.5, total / 4)
+    return (f"[{index}:a]atrim=0:{total:.3f},asetpts=PTS-STARTPTS,volume={volume},"
+            f"afade=t=in:d=0.5,afade=t=out:st={total - fondu:.3f}:d={fondu:.3f}[a]")
+
+
+def video_seule(src: Path, sortie: Path, musique: Path | None, cfg_video: dict) -> Path:
+    """Une vraie vidéo mise en 9:16. Elle garde son propre son, sauf si musique_sur_videos: true
+    ou si elle n'en a pas (alors musique du dossier musiques/, ou silence)."""
+    duree, a_son = infos_video(src)
+    duree_max = float(cfg_video.get("duree_max_video", 90))
+    total = min(duree, duree_max)
+    garder_son = a_son and not cfg_video.get("musique_sur_videos", False)
+
+    cmd = ["-i", str(src)]
+    filtres = [f"[0:v]{FORMAT_9_16}[v]"]
+    if garder_son:
+        filtres.append(f"[0:a]atrim=0:{total:.3f},asetpts=PTS-STARTPTS[a]")
+    elif musique:
+        cmd += ["-stream_loop", "-1", "-i", str(musique)]
+        filtres.append(_audio_musique(1, total, cfg_video))
+    else:
+        cmd += ["-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo"]
+        filtres.append(f"[1:a]atrim=0:{total:.3f}[a]")
+    _ffmpeg(*cmd, "-filter_complex", ";".join(filtres), "-map", "[v]", "-map", "[a]",
+            "-t", f"{total:.3f}", *ENCODAGE, *AUDIO, "-movflags", "+faststart", str(sortie))
+    return sortie
+
+
+def _clip_image(image: Path, sortie: Path, duree: float, zoom_avant: bool) -> None:
+    images = int(round(duree * FPS))
+    vitesse = 0.15 / images
+    z = f"min(1+{vitesse:.6f}*on,1.15)" if zoom_avant else f"max(1.15-{vitesse:.6f}*on,1)"
+    _ffmpeg("-i", str(image), "-filter_complex",
+            f"[0:v]scale=2160:3840,zoompan=z='{z}':d={images}:x='iw/2-(iw/zoom/2)':"
+            f"y='ih/2-(ih/zoom/2)':s=1080x1920:fps={FPS},setsar=1,format=yuv420p[v]",
+            "-map", "[v]", "-t", f"{duree:.3f}", *ENCODAGE, "-an", str(sortie))
+
+
+def _clip_video(video: Path, sortie: Path, duree_max: float) -> float:
+    duree, _ = infos_video(video)
+    duree = min(duree, duree_max)
+    _ffmpeg("-i", str(video), "-filter_complex", f"[0:v]{FORMAT_9_16}[v]", "-map", "[v]",
+            "-t", f"{duree:.3f}", *ENCODAGE, "-an", str(sortie))
+    return duree
+
+
+def montage(elements: list, images_tk: dict, sortie: Path, musique: Path | None, cfg_video: dict) -> Path:
+    """Série mêlant photos et vidéos : les photos restent duree_par_image secondes (avec zoom),
+    les vidéos gardent leur durée, fondus enchaînés entre chaque plan, musique sur l'ensemble.
+    images_tk : chemin de la photo d'origine → image déjà mise en 9:16."""
+    t = float(cfg_video.get("transition", 0.6))
+    d = float(cfg_video.get("duree_par_image", 5))
+    duree_max = float(cfg_video.get("duree_max_video", 90))
+    with tempfile.TemporaryDirectory() as tmp:
+        clips, durees = [], []
+        for i, element in enumerate(elements):
+            clip = Path(tmp) / f"{i}.mp4"
+            if est_video(element):
+                durees.append(_clip_video(element, clip, duree_max))
+            else:
+                _clip_image(images_tk[element], clip, d + t, zoom_avant=(i % 2 == 0))
+                durees.append(d + t)
+            clips.append(clip)
+
+        n = len(clips)
+        total = sum(durees) - t * (n - 1) - (t if not est_video(elements[-1]) else 0)
+        cmd = []
+        for c in clips:
+            cmd += ["-i", str(c)]
+        filtres, precedent, decalage = [], "0:v", 0.0
+        for i in range(1, n):
+            decalage += durees[i - 1] - t
+            filtres.append(f"[{precedent}][{i}:v]xfade=transition=fade:duration={t}:offset={decalage:.3f}[x{i}]")
+            precedent = f"x{i}"
+        if musique:
+            cmd += ["-stream_loop", "-1", "-i", str(musique)]
+            filtres.append(_audio_musique(n, total, cfg_video))
+        else:
+            cmd += ["-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo"]
+            filtres.append(f"[{n}:a]atrim=0:{total:.3f}[a]")
+        sortie_v = f"[{precedent}]" if n > 1 else "0:v"
+        _ffmpeg(*cmd, "-filter_complex", ";".join(filtres), "-map", sortie_v, "-map", "[a]",
+                "-t", f"{total:.3f}", *ENCODAGE, *AUDIO, "-movflags", "+faststart", str(sortie))
+    return sortie
+
+
+def couper(src: Path, sortie: Path, duree_max: float) -> Path:
+    """Copie limitée à duree_max secondes (les Stories Instagram acceptent 60 s au plus)."""
+    duree, _ = infos_video(src)
+    if duree <= duree_max:
+        return src
+    _ffmpeg("-i", str(src), "-t", f"{duree_max:.3f}", *ENCODAGE, *AUDIO, "-movflags", "+faststart", str(sortie))
+    return sortie

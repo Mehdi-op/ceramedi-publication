@@ -6,7 +6,7 @@ Publie chaque jour à **18 h (heure de Paris)** un post sur Instagram et TikTok 
 - **Vraie photo en priorité** : s'il reste une photo dans `photos/a_publier/`, elle est publiée.
 - **Sinon, visuel IA réaliste** (Gemini, sinon Cloudflare ou Pollinations) sur un produit du catalogue, en alternant les types de posts.
 - Légende et hashtags rédigés par l'IA (Google Gemini, gratuit). Pour une photo, l'IA regarde l'image.
-- Instagram : post (image 4:5 ou carrousel), **Reel** et **Story** avec la vidéo.
+- Instagram : post (image 4:5 ou carrousel) et **Story** chaque jour ; **Reel** seulement pour une vraie vidéo ou une série (dossier).
 - TikTok : la même vidéo 9:16 avec musique de fond. 1 image = 8 s ; diaporama = 5 s par image
   (3 images = 15 s), avec fondus enchaînés.
 - Tout tourne gratuitement sur GitHub Actions, PC éteint.
@@ -16,7 +16,8 @@ Publie chaque jour à **18 h (heure de Paris)** un post sur Instagram et TikTok 
 | Je veux… | Je fais… |
 |---|---|
 | Publier une vraie photo | Je la dépose dans `photos/a_publier/` (app GitHub ou site). Optionnel : une note `.txt` du même nom. |
-| Publier plusieurs photos ensemble | Je les mets dans un **dossier** dans `photos/a_publier/` (ex. `03_atelier/`), avec une note `.txt` optionnelle. Carrousel sur Instagram, diaporama sur TikTok. |
+| Publier une vraie vidéo | Je dépose la vidéo (mp4, mov…) dans `photos/a_publier/`. Elle part en **Reel**, Story et TikTok, avec son propre son. |
+| Publier plusieurs photos ensemble | Je les mets dans un **dossier** dans `photos/a_publier/` (ex. `03_atelier/`), avec une note `.txt` optionnelle. Carrousel + **Reel** sur Instagram, diaporama sur TikTok. Le dossier peut aussi contenir des vidéos. |
 | Plusieurs images IA par post | `nb_images_ia: 3` dans `config.yaml`. |
 | Ajouter de la musique | Je dépose des morceaux **libres de droits (CC0)** dans `musiques/`. Voir `musiques/LISEZ-MOI.txt`. |
 | Choisir l'ordre des photos | Je préfixe les noms : `01_...`, `02_...` (ordre alphabétique). |

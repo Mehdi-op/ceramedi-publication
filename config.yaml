@@ -40,8 +40,8 @@ images:
   cloudflare_modele: "@cf/black-forest-labs/flux-1-schnell"
 
 # Nombre d'images IA par post (1 à 10). Au-delà de 1 : diaporama sur TikTok,
-# carrousel sur Instagram. Pour les vraies photos, un DOSSIER dans photos/a_publier/
-# fait la même chose.
+# carrousel sur Instagram. Pour les vraies photos et vidéos, un DOSSIER dans
+# photos/a_publier/ fait la même chose.
 nb_images_ia: 3
 
 video:
@@ -49,6 +49,8 @@ video:
   duree_par_image: 5       # secondes par image dans un diaporama (3 images = 15 s)
   transition: 0.6          # fondu enchaîné, pris sur la durée de l'image suivante
   volume_musique: 0.8      # 1 = volume d'origine du morceau
+  musique_sur_videos: false  # true = remplacer le son des vraies vidéos par la musique
+  duree_max_video: 90      # secondes : les vidéos plus longues sont coupées (Story : 59 s max)
 
 # Phrase ajoutée à la légende quand le visuel est généré par IA.
 mention_ia: "Visuel d'illustration généré par IA."
@@ -61,9 +63,12 @@ ia:
 instagram:
   # Formats publiés chaque jour. Retirez-en un pour ne plus le publier.
   #   post  : image (ou carrousel si plusieurs images), sans son
-  #   reel  : la vidéo avec musique, avec la légende
+  #   reel  : la vidéo avec la légende, SEULEMENT pour les contenus listés dans reel_si
   #   story : la vidéo avec musique, visible 24 h (pas de légende)
-  formats: [post, story]
+  formats: [post, reel, story]
+  # Contenus qui donnent un Reel : video (une vraie vidéo), serie (un dossier de plusieurs
+  # photos/vidéos). Ajouter photo et/ou ia pour en faire aussi pour une photo seule ou les images IA.
+  reel_si: [video, serie]
   reel_dans_le_fil: true   # le Reel apparaît aussi dans le fil (sinon seulement dans l'onglet Reels)
 
 tiktok:

@@ -17,6 +17,7 @@ from zoneinfo import ZoneInfo
 import requests
 
 import instagram
+import montage
 import texte
 import tiktok
 import visuels
@@ -32,18 +33,22 @@ def _est_image(p: Path) -> bool:
     return p.is_file() and p.suffix.lower() in visuels.EXTENSIONS
 
 
+def _est_media(p: Path) -> bool:
+    return _est_image(p) or montage.est_video(p)
+
+
 def prochaines_photos() -> tuple[Path, list, str] | None:
-    """Prochain élément de photos/a_publier/ : une photo seule, ou un dossier = une série publiée ensemble.
-    Renvoie (élément, liste des photos, note)."""
+    """Prochain élément de photos/a_publier/ : une photo, une vidéo, ou un dossier (série publiée ensemble).
+    Renvoie (élément, liste des fichiers photo/vidéo, note)."""
     for element in sorted(A_PUBLIER.iterdir(), key=lambda p: p.name.lower()):
-        if _est_image(element):
+        if _est_media(element):
             note = element.with_suffix(".txt")
             return element, [element], note.read_text(encoding="utf-8").strip() if note.exists() else ""
         if element.is_dir():
-            photos = sorted((p for p in element.iterdir() if _est_image(p)), key=lambda p: p.name.lower())
-            if photos:
+            medias = sorted((p for p in element.iterdir() if _est_media(p)), key=lambda p: p.name.lower())
+            if medias:
                 notes = [n.read_text(encoding="utf-8").strip() for n in sorted(element.glob("*.txt"))]
-                return element, photos, "\n".join(notes)
+                return element, medias, "\n".join(notes)
     return None
 
 def verifier_comptes() -> str:
@@ -94,18 +99,32 @@ def main() -> int:
         print("Aucun produit actif dans produits.yaml.")
         return 1
 
-    # 1. Contenu : vraies photos s'il en reste, sinon visuels IA réalistes
+    # 1. Contenu : vraies photos/vidéos s'il en reste, sinon visuels IA réalistes
     suivant = prochaines_photos()
     fournisseurs_image = []
+    cfg_video = cfg.get("video") or {}
     if suivant:
         source = "photo"
         element, fichiers, note = suivant
-        print(f"Vraie(s) photo(s) : {element.name} ({len(fichiers)} image(s))")
-        images = [visuels.ouvrir_photo(f) for f in fichiers]
-        contenu = texte.depuis_photos(cfg, produits, images, note, hist)
-        produit_nom, pilier = contenu.get("produit"), "photo"
+        photos = [f for f in fichiers if _est_image(f)]
+        videos = [f for f in fichiers if montage.est_video(f)]
+        if len(fichiers) >= 2:
+            genre = "serie"
+        else:
+            genre = "video" if videos else "photo"
+        print(f"Contenu réel : {element.name} ({len(photos)} photo(s), {len(videos)} vidéo(s), {genre})")
+        images = [visuels.ouvrir_photo(f) for f in photos]
+        apercus_ia = list(images)
+        for v in videos:
+            apercus_ia += montage.images_de_video(v)
+        note_ia = note
+        if videos:
+            note_ia += (f"\n[Contenu publié : {len(photos)} photo(s) et {len(videos)} vidéo(s). "
+                        "Certaines images ci-jointes sont des extraits de vidéo.]")
+        contenu = texte.depuis_photos(cfg, produits, apercus_ia[:10], note_ia, hist)
+        produit_nom, pilier = contenu.get("produit"), genre
     else:
-        source, element = "ia", None
+        source, genre, element, photos, videos, fichiers = "ia", "ia", None, [], [], []
         nb_ia = sum(1 for h in hist if h.get("source") == "ia")
         pilier = cfg["piliers"][nb_ia % len(cfg["piliers"])]
         produit = produit_le_moins_recent(produits, hist)
@@ -122,7 +141,7 @@ def main() -> int:
     legende, titre_tiktok = texte.assembler(cfg, contenu, source)
     print(f"Sujet : {contenu.get('sujet')}\n\n{legende}\n")
 
-    # 2. Visuels : images 4:5 pour Instagram, vidéo 9:16 pour TikTok
+    # 2. Visuels : photos 4:5 pour le post Instagram, une vidéo 9:16 pour Story / Reel / TikTok
     temp = Path(tempfile.mkdtemp())
     dossier = RACINE / ("sortie" if test else "medias")
     images_ig, images_tk = [], []
@@ -131,12 +150,28 @@ def main() -> int:
         images_ig.append(visuels.enregistrer_jpeg(visuels.format_instagram(img), dossier / f"{aujourdhui}{suffixe}.jpg"))
         images_tk.append(visuels.enregistrer_jpeg(visuels.format_tiktok(img), temp / f"tiktok{suffixe}.jpg"))
     musique = visuels.choisir_musique(MUSIQUES, [h.get("musique") for h in hist if h.get("musique")])
-    print(f"Musique : {musique.name if musique else 'aucune (dossier musiques/ vide)'}")
-    video = visuels.creer_video(images_tk, (dossier if test else temp) / f"{aujourdhui}.mp4",
-                                musique, cfg.get("video"))
+    video = (dossier if test else temp) / f"{aujourdhui}.mp4"
+    if genre == "video":
+        _, a_son = montage.infos_video(videos[0])
+        if a_son and not cfg_video.get("musique_sur_videos", False):
+            musique = None   # la vidéo garde son propre son
+        montage.video_seule(videos[0], video, musique, cfg_video)
+    elif videos:
+        montage.montage(fichiers, dict(zip(photos, images_tk)), video, musique, cfg_video)
+    else:
+        visuels.creer_video(images_tk, video, musique, cfg_video)
+    print(f"Musique : {musique.name if musique else 'aucune (son de la vidéo ou dossier musiques/ vide)'}")
+
+    cfg_ig = cfg.get("instagram", {})
+    formats_ig = list(cfg_ig.get("formats", ["post", "reel", "story"]))
+    if "post" in formats_ig and not images_ig:
+        formats_ig.remove("post")              # une vidéo seule n'a pas de photo pour le post
+    if "reel" in formats_ig and genre not in cfg_ig.get("reel_si", ["video", "serie"]):
+        formats_ig.remove("reel")              # Reel seulement pour une vidéo ou une série
+    print(f"Formats Instagram pour ce contenu ({genre}) : {formats_ig}")
     if test:
         apercu = legende
-        apercu += f"\n\n---\nMusique : {musique.name if musique else 'aucune'}"
+        apercu += f"\n\n---\nContenu : {genre}\nFormats Instagram : {formats_ig}\nMusique : {musique.name if musique else 'aucune'}"
         if source == "ia":
             apercu += f"\nImages : {', '.join(fournisseurs_image)}\nCouleurs : {contenu.get('couleur_image')}"
             for i, prompt in enumerate(contenu["prompts_image"], 1):
@@ -147,8 +182,6 @@ def main() -> int:
         print(f"Mode test : aperçu dans {dossier}. Rien n'a été publié.")
         return 1 if "ERREUR" in verification else 0   # test en rouge si un compte ne répond pas
 
-    cfg_ig = cfg.get("instagram", {})
-    formats_ig = cfg_ig.get("formats", ["post", "reel", "story"])
     reseaux = os.environ.get("RESEAUX", "tous") if force else "tous"   # choix possible au lancement manuel
     if reseaux == "tiktok":
         formats_ig = []
@@ -169,7 +202,7 @@ def main() -> int:
 
     # 4. Publication : chaque format indépendamment, un échec n'empêche pas les autres
     resultat = {"date": aujourdhui, "heure": f"{maintenant:%H:%M}", "source": source,
-                "pilier": pilier, "produit": produit_nom, "sujet": contenu.get("sujet"),
+                "genre": genre, "pilier": pilier, "produit": produit_nom, "sujet": contenu.get("sujet"),
                 "photo": element.name if element else None, "images_ia": fournisseurs_image or None,
                 "musique": musique.name if musique else None, "medias": [f"medias/{f.name}" for f in images_ig]}
     erreurs, reussites = [], []
@@ -206,7 +239,7 @@ def main() -> int:
             tenter("instagram_reel", lambda: instagram.publier_reel(
                 compte, video, legende, cfg_ig.get("reel_dans_le_fil", True)))
         if "story" in formats_ig:
-            tenter("instagram_story", lambda: instagram.publier_story(compte, video))
+            tenter("instagram_story", lambda: instagram.publier_story(compte, montage.couper(video, temp / "story.mp4", 59)))
 
     def publier_tiktok():
         acces, refresh = tiktok.rafraichir(os.environ["TIKTOK_CLIENT_KEY"],

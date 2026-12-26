@@ -1,4 +1,9 @@
-Déposez ici les photos à publier (jpg, png, heic).
+Déposez ici les photos (jpg, png, heic) et vidéos (mp4, mov...) à publier.
+- une photo seule : post + Story + TikTok
+- une vidéo : Reel + Story + TikTok (avec son propre son)
+- un DOSSIER de plusieurs photos et/ou vidéos : carrousel + Reel + Story + TikTok
+Vidéos : moins de 50 Mo de préférence (limite GitHub : 100 Mo par fichier).
+
 Elles sont publiées dans l'ordre alphabétique : préfixez-les par une date
 ou un numéro pour choisir l'ordre (ex. 2027-01-05_kaolin.jpg).
 
