@@ -14,9 +14,9 @@ on:
         options: [test, publier]
         default: test
       reseaux:
-        description: "En mode publier : où publier"
+        description: "En mode publier : où publier (instagram-post = seulement le post du fil, sans Story)"
         type: choice
-        options: [instagram, tiktok, tous]
+        options: [instagram, instagram-post, tiktok, tous]
         default: instagram
 
 permissions:

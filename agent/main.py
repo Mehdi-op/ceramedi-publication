@@ -223,6 +223,8 @@ def main() -> int:
     reseaux = os.environ.get("RESEAUX", "tous") if force else "tous"   # choix possible au lancement manuel
     if reseaux == "tiktok":
         formats_ig = []
+    elif reseaux == "instagram-post":         # rattrapage : uniquement le post du fil
+        formats_ig = [f for f in formats_ig if f == "post"]
     tiktok_actif = cfg.get("tiktok", {}).get("actif", True) and reseaux in ("tiktok", "tous")
     print(f"Réseaux : {reseaux} (Instagram : {formats_ig or 'non'}, TikTok : {'oui' if tiktok_actif else 'non'})")
 

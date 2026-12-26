@@ -123,9 +123,19 @@ def _conteneur(compte: Compte, **champs) -> dict:
                 data={**champs, "access_token": compte.token}).json()
 
 
-def _publier_conteneur(compte: Compte, conteneur: str) -> str:
-    return http("POST", f"{compte.api}/{compte.uid}/media_publish",
-                data={"creation_id": conteneur, "access_token": compte.token}).json()["id"]
+def _publier_conteneur(compte: Compte, conteneur: str, essais: int = 8) -> str:
+    """Publie le conteneur. Instagram répond parfois « média pas encore prêt » (code 9007 / 2207027)
+    alors que son état est déjà FINISHED : on patiente et on réessaie."""
+    for i in range(essais):
+        try:
+            return http("POST", f"{compte.api}/{compte.uid}/media_publish",
+                        data={"creation_id": conteneur, "access_token": compte.token}).json()["id"]
+        except ErreurAPI as e:
+            pas_pret = '"code":9007' in str(e) or "2207027" in str(e)
+            if not pas_pret or i == essais - 1:
+                raise
+            print(f"Instagram : média pas encore prêt, nouvel essai dans {10 * (i + 1)} s")
+            time.sleep(10 * (i + 1))
 
 
 def _envoyer_video(compte: Compte, video: Path, **champs) -> str:
