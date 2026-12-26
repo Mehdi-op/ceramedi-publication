@@ -137,7 +137,7 @@ def _champs_texte(cfg: dict) -> str:
     return f'''"formule": "nom exact de la formule d'accroche choisie dans la liste",
   "legende_instagram": "300 à 900 caractères : accroche (1re ligne), puis 2 ou 3 paragraphes courts, puis l'appel à l'action",
   "legende_tiktok": "100 à 300 caractères : la même accroche raccourcie (80 caractères max), 1 ou 2 phrases, puis : {court}",
-  "texte_ecran": ["1 ou 2 lignes affichées sur la vidéo les 3 premières secondes, 3 à 6 mots chacune, sans emoji ni hashtag : l'accroche en très court. La 1re ligne contient TOUJOURS le nom exact du produit (ex. « GW/SG-T »). La 2e ligne est le format exact du catalogue, seul (ex. « Sac de 25 kg », « Pastille de 10 kg »), sans rien y ajouter"],
+  "texte_ecran": ["1 ou 2 lignes affichées sur la vidéo les 3 premières secondes, 3 à 6 mots chacune, sans emoji ni hashtag : l'accroche en très court. (utilisé seulement quand le post ne porte pas sur un produit précis)"],
   "hashtags": ["#...", "3 à 5 au total"]'''
 
 def depuis_ia(cfg: dict, produits: list, produit: dict, pilier: str, hist: list, nb_images: int = 1) -> dict:
@@ -246,27 +246,30 @@ def assembler(cfg: dict, contenu: dict, source: str) -> tuple[str, str]:
     return (instagram + "\n\n" + tags)[:2200], (tiktok + "\n\n" + tags)[:2200]
 
 
+def _fiche(produits: list, nom: str | None) -> dict | None:
+    """Fiche du catalogue, en ignorant majuscules, espaces et ponctuation (« GWSG-T » = « GW/SG-T »)."""
+    cle = lambda s: re.sub(r"[^a-z0-9]", "", str(s).lower())
+    return next((p for p in produits if nom and cle(p.get("nom", "")) == cle(nom)), None)
+
+
 def format_produit(produits: list, nom: str | None) -> str | None:
     """« Sac de 25 kg », « Pastille de 10 kg »... d'après la ligne « Format : » du catalogue."""
-    for p in produits:
-        if nom and p.get("nom", "").lower() == str(nom).lower():
-            for info in p.get("infos", []):
-                if str(info).lower().startswith("format"):
-                    f = str(info).split(":", 1)[-1].strip()
-                    return f[:1].upper() + f[1:]
+    for info in (_fiche(produits, nom) or {}).get("infos", []):
+        if str(info).lower().startswith("format"):
+            f = str(info).split(":", 1)[-1].strip()
+            return f[:1].upper() + f[1:]
     return None
 
 
-def texte_ecran(contenu: dict, produit: str | None = None, format_: str | None = None) -> list:
-    """Lignes à afficher sur la vidéo : le nom du produit, puis son format exact (ex. « Sac de 25 kg »)."""
+def texte_ecran(contenu: dict, produits: list, nom: str | None) -> list:
+    """Lignes affichées sur la vidéo. Pour un produit du catalogue, elles sont fixes et exactes :
+    « Poudre pour coulage GW/SG-T » / « Sac de 25 kg ». Sinon, l'accroche courte de l'IA."""
+    fiche = _fiche(produits, nom)
+    if fiche:
+        cat = str(fiche.get("categorie", "")).strip()
+        identite = f"{cat[:1].upper() + cat[1:]} {fiche['nom']}".strip()
+        return [l for l in (identite, format_produit(produits, nom)) if l]
     lignes = contenu.get("texte_ecran") or []
     if isinstance(lignes, str):
         lignes = [lignes]
-    lignes = [_nettoyer(str(l)) for l in lignes if str(l).strip()][:2]
-    if produit and lignes and not any(produit.lower() in l.lower() for l in lignes):
-        lignes = [produit] + lignes[:1]
-    if format_:
-        # Le format s'affiche seul et exact sur sa ligne (pas de « Sac de 25 kg en faïence claire »).
-        autres = [l for l in lignes if format_.lower().split(" de ")[-1] not in l.lower()]
-        lignes = (autres[:1] or [produit or ""]) + [format_]
-    return [l for l in lignes if l]
+    return [_nettoyer(str(l)) for l in lignes if str(l).strip()][:2]
