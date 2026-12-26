@@ -87,16 +87,18 @@ ACCROCHE
 - Pas d'emoji sur la première ligne. Ne commence ni par « Nous », ni par « Découvrez ».
 - Pas de question en première ligne, sauf avec la formule « question ».
 - L'accroche parle de l'INTÉRÊT DU LECTEUR (un usage, un problème d'atelier résolu, un geste, un
-  résultat visible), pas seulement du produit. Mauvais : « Format de 25 kg pour la poudre GW/SG-T. »
-  Mieux : « Pour vos pièces coulées en faïence claire, cuisson blanc crème : la GW/SG-T. »
+  résultat visible), pas seulement du produit. Schéma : [ce que le lecteur veut faire ou obtenir]
+  puis [le produit]. Mauvais : « Format de 25 kg pour la poudre X. »
+  N'utilise JAMAIS mot pour mot les exemples de ces consignes : chaque accroche est nouvelle.
 - Place le mot-clé principal (produit, technique : tournage, coulage, faïence...) dans les 2 premières phrases.
 
 CONTENU
 - Ce n'est pas une fiche technique : 2 valeurs techniques AU MAXIMUM par légende, choisies pour
   l'angle du jour. Ne récite pas toute la fiche (elle est sur le site).
 - Décris un usage concret à l'atelier : ce que le céramiste en fait, à quelle étape (préparation,
-  tournage, coulage, séchage, cuisson), pour quel type de pièce. Reste général si le catalogue ne
-  précise pas, sans rien inventer.
+  tournage, coulage, séchage, cuisson). N'attribue au produit AUCUN usage, public ou type de pièce
+  absent du catalogue (ex. « grandes pièces », « production en série ») : reste au niveau de ce que
+  le catalogue dit (tournage, coulage, cuisson blanche...).
 
 STYLE
 - Écris comme un artisan qui parle à d'autres artisans : précis, concret, chaleureux, vouvoiement.

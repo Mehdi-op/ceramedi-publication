@@ -169,6 +169,7 @@ def ajouter_texte_ecran(video: Path, lignes: list, sortie: Path, cfg_video: dict
     taille = max(44, min(80, int(940 / (0.6 * plus_longue))))
     pas = int(taille * 1.55)
     d = float(cfg_video.get("duree_texte_ecran", 3.5))
+    position = float(cfg_video.get("position_texte_ecran", 0.09))   # fraction de la hauteur, depuis le haut
     alpha = f"if(lt(t,0.3),t/0.3,if(lt(t,{d - 0.4}),1,max(0,({d}-t)/0.4)))"
     with tempfile.TemporaryDirectory() as tmp:
         # Fichiers copiés dans un dossier de travail : évite les soucis d'échappement des chemins dans ffmpeg.
@@ -178,7 +179,7 @@ def ajouter_texte_ecran(video: Path, lignes: list, sortie: Path, cfg_video: dict
             (Path(tmp) / f"l{i}.txt").write_bytes(morceau.encode("utf-8"))
             filtres.append(
                 f"drawtext=fontfile=police.ttf:textfile=l{i}.txt:fontcolor=white:fontsize={taille}:"
-                f"box=1:boxcolor=black@0.5:boxborderw=18:x=(w-text_w)/2:y=h*0.16+{i * pas}:"
+                f"box=1:boxcolor=black@0.5:boxborderw=18:x=(w-text_w)/2:y=h*{position}+{i * pas}:"
                 f"enable='between(t,0,{d})':alpha='{alpha}'")
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(video.resolve()), "-vf", ",".join(filtres),
                         *ENCODAGE, "-c:a", "copy", "-movflags", "+faststart", str(sortie.resolve())],

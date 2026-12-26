@@ -52,6 +52,7 @@ video:
   volume_musique: 0.8      # 1 = volume d'origine du morceau
   texte_ecran: true        # accroche affichée en gros au début de chaque vidéo
   duree_texte_ecran: 3.5   # secondes
+  position_texte_ecran: 0.09  # hauteur du texte (0 = tout en haut, 0.5 = milieu)
   musique_sur_videos: true   # la musique remplace le son des vraies vidéos (false = garder leur son)
                            # au cas par cas, dans la note .txt : « son: original », « son: aucun »
                            # ou « musique: nom-du-morceau.mp3 »
