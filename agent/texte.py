@@ -49,7 +49,7 @@ def _appel(cfg_ia: dict, messages: list) -> dict:
 # Formules d'accroche (inspirées des skills social / social-captions / hook-generator),
 # adaptées à un fournisseur B2B de matières céramiques. L'IA en choisit une différente chaque jour.
 FORMULES = {
-    "chiffre": "ouvrir sur un chiffre réel du catalogue (format, plage de cuisson, retrait...)",
+    "chiffre": "ouvrir sur UN chiffre réel du catalogue relié à ce qu'il change pour l'atelier (ex. faible retrait = pièces qui gardent leurs cotes)",
     "conseil pratique": "« Pour [résultat concret], [geste ou réglage] » puis l'explication",
     "erreur à éviter": "« Erreur fréquente au [tournage/coulage/séchage] : ... » puis la bonne pratique",
     "idée reçue": "« Idée reçue : ... » puis « En réalité : ... », appuyé sur le catalogue",
@@ -86,7 +86,17 @@ ACCROCHE
   avant « plus »). Elle doit donner envie de lire en 5 à 10 mots, avec un fait concret.
 - Pas d'emoji sur la première ligne. Ne commence ni par « Nous », ni par « Découvrez ».
 - Pas de question en première ligne, sauf avec la formule « question ».
+- L'accroche parle de l'INTÉRÊT DU LECTEUR (un usage, un problème d'atelier résolu, un geste, un
+  résultat visible), pas seulement du produit. Mauvais : « Format de 25 kg pour la poudre GW/SG-T. »
+  Mieux : « Pour vos pièces coulées en faïence claire, cuisson blanc crème : la GW/SG-T. »
 - Place le mot-clé principal (produit, technique : tournage, coulage, faïence...) dans les 2 premières phrases.
+
+CONTENU
+- Ce n'est pas une fiche technique : 2 valeurs techniques AU MAXIMUM par légende, choisies pour
+  l'angle du jour. Ne récite pas toute la fiche (elle est sur le site).
+- Décris un usage concret à l'atelier : ce que le céramiste en fait, à quelle étape (préparation,
+  tournage, coulage, séchage, cuisson), pour quel type de pièce. Reste général si le catalogue ne
+  précise pas, sans rien inventer.
 
 STYLE
 - Écris comme un artisan qui parle à d'autres artisans : précis, concret, chaleureux, vouvoiement.
