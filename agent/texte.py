@@ -99,6 +99,9 @@ CONTENU
   tournage, coulage, séchage, cuisson). N'attribue au produit AUCUN usage, public ou type de pièce
   absent du catalogue (ex. « grandes pièces », « production en série ») : reste au niveau de ce que
   le catalogue dit (tournage, coulage, cuisson blanche...).
+- Public : tous les produits s'adressent aux ateliers, aux artisans ET aux amateurs. Ne restreins
+  jamais un produit à l'un d'eux (pas de « s'adresse aux ateliers ») ; si tu cites le public,
+  cite les trois, ou parle directement au lecteur (« vous »).
 
 STYLE
 - Écris comme un artisan qui parle à d'autres artisans : précis, concret, chaleureux, vouvoiement.
