@@ -63,7 +63,7 @@ instagram:
   #   post  : image (ou carrousel si plusieurs images), sans son
   #   reel  : la vidéo avec musique, avec la légende
   #   story : la vidéo avec musique, visible 24 h (pas de légende)
-  formats: [post, reel, story]
+  formats: [post, story]
   reel_dans_le_fil: true   # le Reel apparaît aussi dans le fil (sinon seulement dans l'onglet Reels)
 
 tiktok:
