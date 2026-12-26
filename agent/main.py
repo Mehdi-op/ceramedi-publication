@@ -226,7 +226,8 @@ def main() -> int:
     elif reseaux == "instagram-post":         # rattrapage : uniquement le post du fil
         formats_ig = [f for f in formats_ig if f == "post"]
     tiktok_actif = cfg.get("tiktok", {}).get("actif", True) and reseaux in ("tiktok", "tous")
-    print(f"Réseaux : {reseaux} (Instagram : {formats_ig or 'non'}, TikTok : {'oui' if tiktok_actif else 'non'})")
+    print(f"::notice title=Publication demandée::réseau choisi « {reseaux} » ; Instagram : "
+          f"{', '.join(formats_ig) or 'rien'} ; TikTok : {'oui' if tiktok_actif else 'non'}")
 
     # 3. Mise en ligne des images pour qu'Instagram puisse les lire (les vidéos sont envoyées directement)
     images_url = []
