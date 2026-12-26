@@ -166,7 +166,7 @@ def ajouter_texte_ecran(video: Path, lignes: list, sortie: Path, cfg_video: dict
         return video
     morceaux = [l for ligne in lignes for l in textwrap.wrap(ligne, 36)][:4]
     plus_longue = max(len(l) for l in morceaux)
-    taille = max(28, min(int(cfg_video.get("taille_texte_ecran", 42)), int(940 / (0.6 * plus_longue))))
+    taille = max(28, min(int(cfg_video.get("taille_texte_ecran", 50)), int(1000 / (0.56 * plus_longue))))
     pas = int(taille * 1.55)
     d = float(cfg_video.get("duree_texte_ecran", 3.5))
     position = float(cfg_video.get("position_texte_ecran", 0.09))   # fraction de la hauteur, depuis le haut
