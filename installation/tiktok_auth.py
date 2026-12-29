@@ -1,18 +1,22 @@
-"""Obtenir le refresh token TikTok. À lancer UNE fois sur votre PC.
+"""Obtenir le refresh token TikTok. À lancer UNE fois sur votre PC (rien à installer) :
 
     python installation/tiktok_auth.py
 
-Il faut l'URL de redirection déclarée dans l'app TikTok (Login Kit → Redirect URI).
+Il faut la Client key, le Client secret et la Redirect URI déclarée dans l'app TikTok
+(Login Kit → Redirect URI), tous pris dans la Sandbox tant que l'app n'est pas validée.
+Le refresh token affiché à la fin va UNIQUEMENT dans le secret GitHub TIKTOK_REFRESH_TOKEN.
 """
+import getpass
+import json
 import secrets
+import urllib.error
 import urllib.parse
+import urllib.request
 import webbrowser
 
-import requests
-
 client_key = input("Client key : ").strip()
-client_secret = input("Client secret : ").strip()
-redirect_uri = input("Redirect URI (exactement celle déclarée dans l'app) : ").strip()
+client_secret = getpass.getpass("Client secret (ne s'affiche pas quand vous tapez ou collez) : ").strip()
+redirect_uri = input("Redirect URI (exactement celle déclarée dans l'app, ex. https://ceramedi.com/) : ").strip()
 
 etat = secrets.token_urlsafe(16)
 url = "https://www.tiktok.com/v2/auth/authorize/?" + urllib.parse.urlencode({
@@ -22,28 +26,40 @@ url = "https://www.tiktok.com/v2/auth/authorize/?" + urllib.parse.urlencode({
     "redirect_uri": redirect_uri,
     "state": etat,
 })
-print("\nLe navigateur va s'ouvrir. Autorisez l'app avec votre compte TikTok.")
-print("Vous serez renvoyé vers l'URL de redirection (la page peut afficher une erreur, c'est normal).")
-print("Copiez l'adresse COMPLÈTE de cette page dans la barre du navigateur.\n")
+print("\nLe navigateur va s'ouvrir. Connectez-vous avec le compte TikTok CeraMedi et autorisez l'app.")
+print("Vous arriverez ensuite sur votre site (ceramedi.com) : c'est normal.")
+print("Copiez alors l'adresse COMPLÈTE de cette page (barre d'adresse du navigateur), elle contient « code= ».\n")
+print("Si le navigateur ne s'ouvre pas, copiez ce lien dans le navigateur :\n" + url + "\n")
 webbrowser.open(url)
 
 retour = input("Adresse de la page de retour : ").strip()
 params = urllib.parse.parse_qs(urllib.parse.urlparse(retour).query)
+if "error" in params:
+    raise SystemExit(f"TikTok a refusé l'autorisation : {params.get('error')} {params.get('error_description')}")
 if params.get("state", [""])[0] != etat:
-    raise SystemExit("Le paramètre state ne correspond pas : recommencez.")
+    raise SystemExit("Le paramètre state ne correspond pas : relancez le script et recommencez.")
 code = params["code"][0]
 
-r = requests.post("https://open.tiktokapis.com/v2/oauth/token/", data={
+donnees = urllib.parse.urlencode({
     "client_key": client_key,
     "client_secret": client_secret,
     "code": code,
     "grant_type": "authorization_code",
     "redirect_uri": redirect_uri,
-}, headers={"Content-Type": "application/x-www-form-urlencoded"}, timeout=60)
-d = r.json()
+}).encode()
+requete = urllib.request.Request("https://open.tiktokapis.com/v2/oauth/token/", data=donnees,
+                                 headers={"Content-Type": "application/x-www-form-urlencoded"})
+# Connexion directe, sans le proxy éventuel du réseau
+ouvreur = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+try:
+    with ouvreur.open(requete, timeout=60) as r:
+        d = json.load(r)
+except urllib.error.HTTPError as e:
+    raise SystemExit(f"Échec HTTP {e.code} : {e.read().decode(errors='replace')[:500]}")
 if "refresh_token" not in d:
     raise SystemExit(f"Échec : {d}")
 
-print("\nOK. Scopes accordés :", d.get("scope"))
-print("\nCopiez cette valeur dans le secret GitHub TIKTOK_REFRESH_TOKEN :\n")
+print("\nOK. Autorisations accordées :", d.get("scope"))
+print("Compte autorisé (open_id) :", d.get("open_id"))
+print("\nCopiez la valeur ci-dessous dans le secret GitHub TIKTOK_REFRESH_TOKEN (et nulle part ailleurs) :\n")
 print(d["refresh_token"])
