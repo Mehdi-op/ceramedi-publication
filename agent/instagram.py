@@ -194,3 +194,10 @@ def publier_reel(compte: Compte, video: Path, legende: str, dans_le_fil: bool = 
 
 def publier_story(compte: Compte, video: Path) -> str:
     return _publier_video(compte, video, "STORIES")
+
+
+def publier_story_image(compte: Compte, image_url: str) -> str:
+    """Story à partir d'une image (URL publique, idéalement 1080 x 1920)."""
+    conteneur = _conteneur(compte, image_url=image_url, media_type="STORIES")["id"]
+    _attendre(compte, conteneur)
+    return _publier_conteneur(compte, conteneur)

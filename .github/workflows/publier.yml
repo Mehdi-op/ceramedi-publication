@@ -7,8 +7,17 @@ on:
     - cron: "0 16 * * *"
     - cron: "0 17 * * *"
     - cron: "0 18 * * *"   # rattrapage d'un format qui aurait échoué
+    # Astuce du jour à 11 h de Paris (9 h UTC l'été, 10 h UTC l'hiver) ; 11 h UTC = rattrapage
+    - cron: "0 9 * * *"
+    - cron: "0 10 * * *"
+    - cron: "0 11 * * *"
   workflow_dispatch:
     inputs:
+      quoi:
+        description: "Quelle publication lancer"
+        type: choice
+        options: [post du jour, astuce du jour]
+        default: post du jour
       mode:
         description: "test = aperçu sans publier ; publier = publier maintenant"
         type: choice
@@ -63,7 +72,12 @@ jobs:
         run: |
           git config user.name "agent-publication"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          python main.py
+          case "${{ github.event.schedule }}" in
+            "0 9 * * *"|"0 10 * * *"|"0 11 * * *") script=astuce.py ;;
+            *) [ "${{ inputs.quoi }}" = "astuce du jour" ] && script=astuce.py || script=main.py ;;
+          esac
+          echo "Script : $script"
+          python "$script"
 
       - name: Enregistrer les tokens renouvelés
         if: always()

@@ -7,6 +7,14 @@ heure_publication: 18    # heure locale de publication
 max_rattrapages: 2       # si un format échoue (ex. post refusé, Story passée), nouveaux essais aux passages suivants (19 h, 20 h)
 fuseau: Europe/Paris
 
+# Astuce du jour : un conseil technique court, en image (fond crème, texte rouge CeraMedi),
+# publié en post et en Story Instagram. Suit aussi « actif » ci-dessus.
+astuce:
+  actif: true
+  heure: 11              # heure locale de publication
+  formats: [post, story]
+  signature: "CeraMedi · ceramedi.com"   # bas de l'image
+
 marque:
   nom: "CeraMedi – Céramique de la Méditerranée"
   activite: >-
