@@ -208,16 +208,21 @@ def depuis_photos(cfg: dict, produits: list, images: list, note: str, hist: list
     champ_video = ""
     if video_a_part or reel_photos:
         video += f"""
-CHAQUE PUBLICATION A SA PROPRE LÉGENDE, différente des autres (autre accroche, autres phrases),
-qui décrit ce que montre CETTE publication :
+CHAQUE PUBLICATION A SA PROPRE LÉGENDE ET SES PROPRES HASHTAGS, différents des autres (autre accroche,
+autres phrases, autres hashtags), qui décrivent ce que montre CETTE publication :
 - « legende_instagram » et « legende_tiktok » : le post photo / carrousel ({nb_photos} photo(s)) :
-  ce que montrent les photos."""
+  UNIQUEMENT ce que montrent les photos (par exemple le sac, la poudre, la pâte, une pièce), plus les
+  informations du catalogue sur ce produit. Si une vidéo accompagne les photos, ne parle pas de ce
+  qu'elle montre (geste, versement, moule...) dans ces légendes.
+- Aucune légende ne donne de conseil ou d'astuce technique (« versez en flux continu », « évite les
+  bulles »...) qui ne figure pas dans le catalogue ou la note."""
     if reel_photos:
         video += """
 - « legende_reel_photos » : le Reel diaporama de ces mêmes photos : un autre angle (par exemple
   l'usage à l'atelier ou le résultat), sans reprendre les phrases du carrousel."""
         champ_video += ''',
-  "legende_reel_photos": "200 à 600 caractères : accroche différente de legende_instagram, puis l'appel à l'action"'''
+  "legende_reel_photos": "200 à 600 caractères : accroche différente de legende_instagram, puis l'appel à l'action",
+  "hashtags_reel_photos": ["3 à 5 hashtags pour ce Reel, différents de ceux de hashtags"]'''
     if nb_extraits:
         video += f"""
 Les {nb_extraits} dernières images sont des extraits de la VIDÉO, dans l'ordre chronologique."""
@@ -228,7 +233,8 @@ Les {nb_extraits} dernières images sont des extraits de la VIDÉO, dans l'ordre
   dans les légendes des photos, ni les photos dans celles de la vidéo."""
             champ_video += f''',
   "legende_video": "200 à 600 caractères : accroche propre à la vidéo, ce qu'on y voit, puis l'appel à l'action",
-  "legende_tiktok_video": "100 à 300 caractères : ce qu'on voit dans la vidéo, puis : {court}"'''
+  "legende_tiktok_video": "100 à 300 caractères : ce qu'on voit dans la vidéo, puis : {court}",
+  "hashtags_video": ["3 à 5 hashtags propres à la vidéo (geste, technique montrée), différents des autres listes"]'''
         else:
             video += """
 - Dans les légendes Instagram et TikTok, décris en une phrase ce que montre la vidéo (le geste,
@@ -267,9 +273,14 @@ def _nettoyer(texte: str) -> str:
     return re.sub(r"\n{3,}", "\n\n", texte).strip()
 
 
-def hashtags(cfg: dict, contenu: dict) -> list:
+def hashtags(cfg: dict, contenu: dict, cle: str = "hashtags") -> list:
+    """Hashtags fixes + ceux de l'IA pour une publication (cle : hashtags, hashtags_reel_photos, hashtags_video).
+    Repli sur la liste principale si l'IA n'a pas fourni celle de la publication."""
     tags = []
-    for t in cfg.get("hashtags_fixes", []) + list(contenu.get("hashtags", [])):
+    propres = contenu.get(cle) or contenu.get("hashtags", [])
+    if isinstance(propres, str):
+        propres = propres.split()
+    for t in cfg.get("hashtags_fixes", []) + list(propres):
         t = unicodedata.normalize("NFKD", str(t).lstrip("#").replace(" ", "").lower())
         t = "#" + "".join(ch for ch in t if not unicodedata.combining(ch))
         if len(t) > 1 and t not in tags and t not in HASHTAGS_INTERDITS:
@@ -291,14 +302,15 @@ def legendes(cfg: dict, contenu: dict, source: str) -> dict:
     """Une légende par publication : post (photos), reel_photos (diaporama), video (Reel de la vidéo),
     tiktok (photos ou vidéo seule), tiktok_video. Repli sur la légende du post si le champ manque."""
     post, tiktok = assembler(cfg, contenu, source)
-    tags = " ".join(hashtags(cfg, contenu))
 
-    def avec_tags(cle: str, defaut: str) -> str:
+    def avec_tags(cle: str, cle_tags: str, defaut: str) -> str:
         t = _nettoyer(contenu.get(cle) or "")
-        return (t + "\n\n" + tags)[:2200] if t else defaut
-    return {"post": post, "reel_photos": avec_tags("legende_reel_photos", post),
-            "video": avec_tags("legende_video", post), "tiktok": tiktok,
-            "tiktok_video": avec_tags("legende_tiktok_video", tiktok)}
+        if not t:      # pas de légende propre : celle du post, mais avec les hashtags de la publication
+            t = defaut.rsplit("\n\n", 1)[0]
+        return (t + "\n\n" + " ".join(hashtags(cfg, contenu, cle_tags)))[:2200]
+    return {"post": post, "reel_photos": avec_tags("legende_reel_photos", "hashtags_reel_photos", post),
+            "video": avec_tags("legende_video", "hashtags_video", post), "tiktok": tiktok,
+            "tiktok_video": avec_tags("legende_tiktok_video", "hashtags_video", tiktok)}
 
 
 def _fiche(produits: list, nom: str | None) -> dict | None:
