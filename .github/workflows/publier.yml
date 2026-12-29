@@ -72,6 +72,10 @@ jobs:
         run: |
           f="$RUNNER_TEMP/secrets.env"
           [ -f "$f" ] || exit 0
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error title=Secret GH_PAT absent::un token a été renouvelé mais ne peut pas être enregistré : créez le secret GH_PAT."
+            exit 1
+          fi
           while IFS='=' read -r nom valeur; do
             printf '%s' "$valeur" | gh secret set "$nom" --repo "$GITHUB_REPOSITORY"
           done < "$f"

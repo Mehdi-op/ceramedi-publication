@@ -90,6 +90,20 @@ def verifier_comptes() -> str:
             annoter_erreur("Token Instagram", str(e))
     else:
         lignes.append("Instagram : secret IG_TOKEN absent")
+    if os.environ.get("TIKTOK_REFRESH_TOKEN"):
+        try:
+            acces, refresh = tiktok.rafraichir(os.environ["TIKTOK_CLIENT_KEY"], os.environ["TIKTOK_CLIENT_SECRET"],
+                                               os.environ["TIKTOK_REFRESH_TOKEN"])
+            if refresh != os.environ["TIKTOK_REFRESH_TOKEN"]:
+                enregistrer_secret("TIKTOK_REFRESH_TOKEN", refresh)   # TikTok l'a changé : on garde le nouveau
+            info = tiktok.verifier(acces)
+            lignes.append(f"TikTok : OK, {info}")
+            print(f"::notice title=TikTok OK::{info}")
+        except Exception as e:
+            lignes.append(f"TikTok : ERREUR {e}")
+            annoter_erreur("TikTok", str(e))
+    else:
+        lignes.append("TikTok : secret TIKTOK_REFRESH_TOKEN absent")
     return "\n".join(lignes)
 
 
@@ -345,7 +359,8 @@ def main() -> int:
         acces, refresh = tiktok.rafraichir(os.environ["TIKTOK_CLIENT_KEY"],
                                            os.environ["TIKTOK_CLIENT_SECRET"],
                                            os.environ["TIKTOK_REFRESH_TOKEN"])
-        enregistrer_secret("TIKTOK_REFRESH_TOKEN", refresh)
+        if refresh != os.environ["TIKTOK_REFRESH_TOKEN"]:
+            enregistrer_secret("TIKTOK_REFRESH_TOKEN", refresh)
         return tiktok.publier(acces, video, titre_tiktok,
                               cfg.get("tiktok", {}).get("confidentialite", "SELF_ONLY"), ia=(source == "ia"))
     if tiktok_actif:

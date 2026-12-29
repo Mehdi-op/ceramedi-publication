@@ -29,6 +29,13 @@ def _post(token: str, chemin: str, corps: dict) -> dict:
     return d.get("data", {})
 
 
+def verifier(token: str) -> str:
+    """Lecture seule : compte autorisé et niveaux de confidentialité possibles (rien n'est publié)."""
+    d = _post(token, "/post/publish/creator_info/query/", {})
+    nom = d.get("creator_username") or d.get("creator_nickname") or "?"
+    return f"@{nom}, confidentialités autorisées : {', '.join(d.get('privacy_level_options', [])) or '?'}"
+
+
 def publier(token: str, video: Path, titre: str, confidentialite: str, ia: bool) -> str:
     # Obligatoire avant chaque publication : niveaux de confidentialité autorisés.
     options = _post(token, "/post/publish/creator_info/query/", {}).get("privacy_level_options", [])
