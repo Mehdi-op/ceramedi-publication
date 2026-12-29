@@ -54,12 +54,11 @@
       ]
     },
     "instagram_post": "18140846275670335",
-    "instagram_reel_erreur": "POST https://rupload.facebook.com/ig-api-upload/v27.0/17875014234659910 : HTTP 400 {\"debug_info\":{\"retriable\":false,\"type\":\"ProcessingFailedError\",\"message\":\"Request processing failed\"}}",
     "instagram_story": "18151150891596333",
     "tiktok": "v_inbox_file~v2.7724740405958576150",
     "publie": true,
-    "a_rattraper": [
-      "instagram_reel"
-    ]
+    "a_rattraper": [],
+    "instagram_reel": "17891309433627843",
+    "rattrapages": 1
   }
 ]
