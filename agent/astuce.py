@@ -110,15 +110,12 @@ def _bloc(draw, texte_: str, nom_police: str, taille_max: int, taille_min: int, 
     return police, lignes, taille
 
 
-def dessiner(titre: str, explication: str, taille: tuple, nom_marque: str) -> Image.Image:
+def dessiner(titre: str, explication: str, taille: tuple) -> Image.Image:
     l, h = taille
     img = Image.new("RGB", taille, CREME)
     d = ImageDraw.Draw(img)
     marge = int(l * 0.1)
     largeur = l - 2 * marge
-    # Cadre fin, comme un liseré
-    m = int(l * 0.035)
-    d.rectangle([m, m, l - m, h - m], outline=ROUGE, width=4)
 
     etiquette = _police("etiquette", int(l * 0.042))
     pf_titre, l_titre, t_titre = _bloc(d, titre, "titre", int(l * 0.082), int(l * 0.05), largeur, 5)
@@ -142,9 +139,6 @@ def dessiner(titre: str, explication: str, taille: tuple, nom_marque: str) -> Im
     for ligne in l_expl:
         d.text(((l - d.textlength(ligne, font=pf_expl)) / 2, y), ligne, font=pf_expl, fill=ROUGE_FONCE)
         y += esp_expl
-
-    pied = _police("etiquette", int(l * 0.032))
-    d.text(((l - d.textlength(nom_marque, font=pied)) / 2, h - m - int(l * 0.09)), nom_marque, font=pied, fill=ROUGE)
     return img
 
 
@@ -185,12 +179,11 @@ def main() -> int:
 
     dossier = RACINE / ("sortie" if test else "medias")
     dossier.mkdir(parents=True, exist_ok=True)
-    marque = cfg_a.get("signature", "CeraMedi · ceramedi.com")
     fichiers = {"post": dossier / f"astuce_{aujourdhui}.jpg", "story": dossier / f"astuce_{aujourdhui}_story.jpg"}
     tailles = {"post": (1080, 1350), "story": (1080, 1920)}
     for f, chemin in fichiers.items():
         if not chemin.exists() or not du_jour:
-            dessiner(titre, explication, tailles[f], marque).save(chemin, "JPEG", quality=92)
+            dessiner(titre, explication, tailles[f]).save(chemin, "JPEG", quality=92)
     if test:
         (dossier / f"astuce_{aujourdhui}.txt").write_text(
             f"Thème : {contenu.get('theme')}\nTitre : {titre}\nExplication : {explication}\n\n---\n{legende}\n",

@@ -13,7 +13,6 @@ astuce:
   actif: true
   heure: 11              # heure locale de publication
   formats: [post, story]
-  signature: "CeraMedi · ceramedi.com"   # bas de l'image
 
 marque:
   nom: "CeraMedi – Céramique de la Méditerranée"
