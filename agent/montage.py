@@ -173,6 +173,29 @@ POLICES = ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
            "C:/Windows/Fonts/arialbd.ttf"]
 
 
+def flouter_arriere_plan(video: Path, sortie: Path, cfg_video: dict) -> Path:
+    """Garde net le centre de l'image (là où se passe l'action) et floute progressivement les bords,
+    comme un arrière-plan de portrait. Force : flou_arriere_plan (0 = rien, 10 = léger, 20 = fort)."""
+    force = float(cfg_video.get("flou_arriere_plan", 0) or 0)
+    if force <= 0:
+        return video
+    with tempfile.TemporaryDirectory() as tmp:
+        masque = Path(tmp) / "masque.png"
+        # Masque : 0 (net) dans une ellipse centrale, 255 (flou) vers les bords, avec un dégradé doux.
+        l, h = 270, 480
+        cx, cy = l / 2, h * 0.52
+        rx, ry = l * float(cfg_video.get("zone_nette_largeur", 0.42)), h * float(cfg_video.get("zone_nette_hauteur", 0.36))
+        img = Image.new("L", (l, h))
+        img.putdata([max(0, min(255, int((((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2) ** 0.5 * 255 - 255) * 1.6))
+                     for y in range(h) for x in range(l)])
+        img.resize((1080, 1920), Image.BILINEAR).save(masque)
+        _ffmpeg("-i", str(video), "-loop", "1", "-i", str(masque), "-filter_complex",
+                f"[0:v]split[net][b];[b]gblur=sigma={force:.1f}[flou];[1:v]format=gray,scale=iw:ih[m];"
+                "[flou][m]alphamerge[fa];[net][fa]overlay=shortest=1,format=yuv420p[v]",
+                "-map", "[v]", "-map", "0:a?", *ENCODAGE, "-c:a", "copy", "-movflags", "+faststart", str(sortie))
+    return sortie
+
+
 def ajouter_texte_ecran(video: Path, lignes: list, sortie: Path, cfg_video: dict) -> Path:
     """Affiche l'accroche en gros sur les premières secondes (la plupart des vidéos sont regardées sans le son)."""
     import shutil

@@ -267,6 +267,9 @@ def main() -> int:
           + (f" ; photos : {musique_photos.name if musique_photos else 'aucun'}" if diaporama else ""))
     accroche_ecran = texte.texte_ecran(contenu, produits, produit_nom)
     # Sur une vraie vidéo : 2 lignes qui décrivent ce qui s'y passe. Sur un diaporama : produit et format.
+    if videos and float(cfg_video.get("flou_arriere_plan", 0) or 0) > 0:   # vraie vidéo : bords légèrement flous
+        floue = video.with_name(video.stem + "_flou.mp4")
+        montage.flouter_arriere_plan(video, floue, cfg_video).replace(video)
     texte_sur_video = (texte.texte_video(contenu) if videos else []) or accroche_ecran
     if cfg_video.get("texte_ecran", True):
         for v, lignes in ((video, texte_sur_video), (diaporama, accroche_ecran)):

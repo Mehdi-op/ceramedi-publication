@@ -55,6 +55,7 @@ video:
   duree_texte_ecran: 5     # secondes
   position_texte_ecran: 0.09  # hauteur du texte (0 = tout en haut, 0.5 = milieu)
   taille_texte_ecran: 50    # taille maximale de la police (avant : 80)
+  flou_arriere_plan: 12      # vraies vidéos : centre net, bords floutés (0 = aucun, 8 = léger, 14 = plus marqué)
   musique_sur_videos: true   # la musique remplace le son des vraies vidéos (false = garder leur son)
                            # au cas par cas, dans la note .txt : « son: original », « son: aucun »
                            # ou « musique: nom-du-morceau.mp3 »
