@@ -6,6 +6,7 @@ Variables d'environnement : les mêmes que main.py (TEST=1 aperçu dans sortie/,
 import json
 import os
 import sys
+import tempfile
 import time
 import traceback
 from datetime import datetime
@@ -16,10 +17,13 @@ import requests
 from PIL import Image, ImageDraw, ImageFont
 
 import instagram
+import montage
 import texte
+import visuels
 from outils import RACINE, annoter_erreur, charger_yaml, commit_push, enregistrer_secret
 
 HISTORIQUE = RACINE / "data" / "astuces.json"
+MUSIQUES = RACINE / "musiques"
 
 # Couleurs du site ceramedi.com (static/css/style.css)
 CREME = "#f7f2ea"        # --argile : blanc légèrement crème
@@ -135,6 +139,18 @@ def dessiner(titre: str, explication: str, taille: tuple) -> Image.Image:
     return img
 
 
+def video_story(image: Path, sortie: Path, musique: Path | None, duree: float, cfg_video: dict) -> Path:
+    """Story vidéo : l'image de l'astuce, fixe, pendant duree secondes, avec la musique (ou en silence)."""
+    entree_son = (["-stream_loop", "-1", "-i", str(musique)] if musique
+                  else ["-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo"])
+    son = montage._audio_musique(1, duree, cfg_video) if musique else f"[1:a]atrim=0:{duree:.3f}[a]"
+    montage._ffmpeg("-loop", "1", "-framerate", "30", "-i", str(image), *entree_son, "-filter_complex",
+                    f"[0:v]scale=1080:1920,setsar=1,format=yuv420p,fade=t=in:d=0.4[v];{son}",
+                    "-map", "[v]", "-map", "[a]", "-t", f"{duree:.3f}",
+                    *montage.ENCODAGE, *montage.AUDIO, "-movflags", "+faststart", str(sortie))
+    return sortie
+
+
 def main() -> int:
     cfg = charger_yaml("config.yaml")
     cfg_a = cfg.get("astuce") or {}
@@ -172,14 +188,26 @@ def main() -> int:
 
     dossier = RACINE / ("sortie" if test else "medias")
     dossier.mkdir(parents=True, exist_ok=True)
-    fichiers = {"post": dossier / f"astuce_{aujourdhui}.jpg", "story": dossier / f"astuce_{aujourdhui}_story.jpg"}
-    tailles = {"post": (1080, 1350), "story": (1080, 1920)}
-    for f, chemin in fichiers.items():
-        if not chemin.exists() or not du_jour:
-            dessiner(titre, explication, tailles[f]).save(chemin, "JPEG", quality=92)
+    # Post : image 4:5 (poussée sur le dépôt). Story : vidéo de duree_story secondes avec musique.
+    temp = Path(tempfile.mkdtemp())
+    image_post = dossier / f"astuce_{aujourdhui}.jpg"
+    if not image_post.exists() or not du_jour:
+        dessiner(titre, explication, (1080, 1350)).save(image_post, "JPEG", quality=92)
+    image_story = temp / "story.jpg"
+    dessiner(titre, explication, (1080, 1920)).save(image_story, "JPEG", quality=92)
+    musique = None
+    if du_jour and du_jour.get("musique") and (MUSIQUES / du_jour["musique"]).exists():
+        musique = MUSIQUES / du_jour["musique"]         # rattrapage : même morceau
+    elif not du_jour:
+        musique = visuels.choisir_musique(MUSIQUES, [h.get("musique") for h in hist if h.get("musique")])
+    duree = float(cfg_a.get("duree_story", 10))
+    story = video_story(image_story, (dossier if test else temp) / f"astuce_{aujourdhui}_story.mp4",
+                        musique, duree, cfg.get("video") or {})
+    print(f"Story : vidéo de {duree:.0f} s, musique {musique.name if musique else 'aucune'}")
     if test:
         (dossier / f"astuce_{aujourdhui}.txt").write_text(
-            f"Thème : {contenu.get('theme')}\nTitre : {titre}\nExplication : {explication}\n\n---\n{legende}\n",
+            f"Thème : {contenu.get('theme')}\nTitre : {titre}\nExplication : {explication}\n"
+            f"Story : {duree:.0f} s, musique {musique.name if musique else 'aucune'}\n\n---\n{legende}\n",
             encoding="utf-8")
         print(f"Mode test : aperçu dans {dossier}. Rien n'a été publié.")
         return 0
@@ -187,17 +215,17 @@ def main() -> int:
     # Instagram lit les images depuis une URL publique : on les pousse sur le dépôt
     sha = commit_push(f"Astuce du {aujourdhui} : images")
     depot = os.environ["GITHUB_REPOSITORY"]
-    urls = {f: f"https://raw.githubusercontent.com/{depot}/{sha}/medias/{c.name}" for f, c in fichiers.items()}
-    for url in urls.values():
-        for _ in range(12):
-            if requests.head(url, timeout=30).status_code == 200:
-                break
-            time.sleep(5)
+    url_post = f"https://raw.githubusercontent.com/{depot}/{sha}/medias/{image_post.name}"
+    for _ in range(12):
+        if requests.head(url_post, timeout=30).status_code == 200:
+            break
+        time.sleep(5)
 
     resultat = du_jour or {"date": aujourdhui, "heure": f"{maintenant:%H:%M}", "theme": contenu.get("theme"),
                            "titre": contenu["titre"], "explication": contenu["explication"],
                            "legende": contenu["legende"], "hashtags": contenu.get("hashtags", []),
-                           "medias": [f"medias/{c.name}" for c in fichiers.values()]}
+                           "musique": musique.name if musique else None,
+                           "medias": [f"medias/{image_post.name}"]}
     reussites, erreurs = [], []
     try:
         compte = instagram.connecter(os.environ["IG_TOKEN"])
@@ -207,9 +235,9 @@ def main() -> int:
         for f in formats:
             try:
                 if f == "post":
-                    resultat["instagram_post"] = instagram.publier(compte, [urls["post"]], legende)
+                    resultat["instagram_post"] = instagram.publier(compte, [url_post], legende)
                 else:
-                    resultat["instagram_story"] = instagram.publier_story_image(compte, urls["story"])
+                    resultat["instagram_story"] = instagram.publier_story(compte, story)
                 resultat.pop(f"instagram_{f}_erreur", None)
                 reussites.append(f)
                 print(f"{f} : publié")

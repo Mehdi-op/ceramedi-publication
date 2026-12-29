@@ -13,6 +13,7 @@ astuce:
   actif: true
   heure: 11              # heure locale de publication
   formats: [post, story]
+  duree_story: 10         # la Story est une vidéo de l'astuce, avec une musique de musiques/
 
 marque:
   nom: "CeraMedi – Céramique de la Méditerranée"
