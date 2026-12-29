@@ -17,5 +17,76 @@
     "instagram_post": "17936048739427927",
     "instagram_story": "18159664492466522",
     "publie": true
+  },
+  {
+    "date": "2026-12-29",
+    "heure": "17:44",
+    "source": "photo",
+    "genre": "serie",
+    "pilier": "serie",
+    "formule": "conseil pratique",
+    "produit": "GW/SG-T",
+    "sujet": "Présentation et utilisation en coulage de la pâte faïence GW/SG-T",
+    "photo": "GWSG-T",
+    "images_ia": null,
+    "musique": "essai-ambiance-atelier.mp3",
+    "musique_photos": "folk-yippee.mp3",
+    "medias": [
+      "medias/2026-12-29_1.jpg",
+      "medias/2026-12-29_2.jpg",
+      "medias/2026-12-29_3.jpg"
+    ],
+    "contenu": {
+      "sujet": "Présentation et utilisation en coulage de la pâte faïence GW/SG-T",
+      "produit": "GW/SG-T",
+      "formule": "conseil pratique",
+      "legende_instagram": "Pour un coulage régulier avec GW/SG-T, versez la barbotine en un flux continu pour éviter les bulles d'air.\n\nCette pâte faïence claire en poudre se prépare simplement pour alimenter vos moules de poterie. Une fois cuite entre 1000 et 1150 °C, elle offre une belle couleur blanc crème appréciée dans vos ateliers.\n\nCommande sur WhatsApp : écrivez-nous en message privé ou rendez-vous sur ceramedi.com.",
+      "legende_tiktok": "Coulage précis de GW/SG-T en atelier.\n\nPâte faïence claire en poudre pour vos pièces en céramique.\n\nCommande sur WhatsApp, lien en bio.",
+      "texte_ecran": [
+        "Coulage de la faïence",
+        "Geste technique en atelier"
+      ],
+      "hashtags": [
+        "#ceramique",
+        "#faience",
+        "#coulage",
+        "#poterie",
+        "#tunisie"
+      ],
+      "legende_reel_photos": "Le format sac de 25 kg de GW/SG-T se stocke facilement dans votre espace de travail pour vos sessions de coulage.\n\nCette poudre se dissout pour former une barbotine fluide qui épouse fidèlement chaque moule. Vous obtenez ainsi des pièces aux formes nettes prêtes pour la cuisson.\n\nCommande sur WhatsApp : écrivez-nous en message privé ou rendez-vous sur ceramedi.com.",
+      "legende_video": "Remplissage d'un moule avec la barbotine GW/SG-T lors d'une session de coulage à l'atelier.\n\nLe liquide s'écoule régulièrement dans l'empreinte pour former la structure de votre future céramique avant le séchage et la cuisson.\n\nCommande sur WhatsApp : écrivez-nous en message privé ou rendez-vous sur ceramedi.com.",
+      "legende_tiktok_video": "Remplissage d'un moule avec la barbotine GW/SG-T.\n\nÉtape de coulage en atelier.\n\nCommande sur WhatsApp, lien en bio.",
+      "texte_video": [
+        "Coulage GW/SG-T",
+        "Dans le moule de l'atelier"
+      ]
+    },
+    "instagram_reel_ids": [
+      "18110058572528455",
+      "18367773289220873"
+    ],
+    "instagram_reel": [
+      "18110058572528455",
+      "18367773289220873"
+    ],
+    "instagram_post": "18092940293313612",
+    "instagram_story_ids": [
+      "18657295669002953",
+      "18204983896382918"
+    ],
+    "instagram_story": [
+      "18657295669002953",
+      "18204983896382918"
+    ],
+    "tiktok_ids": [
+      "v_inbox_file~v2.7724769420421597206",
+      "v_inbox_file~v2.7724769543436224534"
+    ],
+    "tiktok": [
+      "v_inbox_file~v2.7724769420421597206",
+      "v_inbox_file~v2.7724769543436224534"
+    ],
+    "publie": true,
+    "a_rattraper": []
   }
 ]
