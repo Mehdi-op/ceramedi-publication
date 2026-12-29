@@ -1,4 +1,5 @@
 """Vraies vidéos : mise au format 9:16, montage photos + vidéos, extraits pour l'IA."""
+import math
 import re
 import subprocess
 import tempfile
@@ -139,6 +140,23 @@ def montage(elements: list, images_tk: dict, sortie: Path, musique: Path | None,
         _ffmpeg(*cmd, "-filter_complex", ";".join(filtres), "-map", sortie_v, "-map", "[a]",
                 "-t", f"{total:.3f}", *ENCODAGE, *AUDIO, "-movflags", "+faststart", str(sortie))
     return sortie
+
+
+def decouper(src: Path, dossier: Path, duree_max: float = 59.0) -> list[Path]:
+    """Découpe une vidéo trop longue en parties égales d'au plus duree_max secondes
+    (une Story Instagram accepte 60 s au plus). Renvoie [src] si elle est assez courte."""
+    duree, _ = infos_video(src)
+    if duree <= duree_max:
+        return [src]
+    n = math.ceil(duree / duree_max)
+    partie = duree / n
+    sorties = []
+    for i in range(n):
+        s = dossier / f"{src.stem}_partie{i + 1}.mp4"
+        _ffmpeg("-ss", f"{i * partie:.3f}", "-i", str(src), "-t", f"{partie:.3f}",
+                *ENCODAGE, *AUDIO, "-movflags", "+faststart", str(s))
+        sorties.append(s)
+    return sorties
 
 
 def couper(src: Path, sortie: Path, duree_max: float) -> Path:

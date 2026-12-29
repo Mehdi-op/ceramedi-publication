@@ -232,34 +232,47 @@ def main() -> int:
         garder_son = True          # pas de musique disponible : on garde le son d'origine
     musique_choisie = musique
 
-    video = (dossier if test else temp) / f"{aujourdhui}.mp4"
-    if genre == "video":
+    # video : la vidéo du Reel et de TikTok. S'il y a de vraies vidéos, c'est elles seules (les photos
+    # vont dans le carrousel et dans une Story à part) ; sinon le diaporama des photos.
+    sortie_videos = dossier if test else temp
+    video = sortie_videos / f"{aujourdhui}.mp4"
+    diaporama = None                 # Story des photos, publiée avant celle(s) de la vidéo
+    if len(videos) == 1:
         montage.video_seule(videos[0], video, musique, cfg_video, garder_son)
-        if garder_son and montage.infos_video(videos[0])[1]:
+        if garder_son and montage.infos_video(videos[0])[1] and not photos:
             musique = None         # pour l'historique : c'est le son d'origine qui est utilisé
     elif videos:
-        montage.montage(fichiers, dict(zip(photos, images_tk)), video, musique, cfg_video)
+        montage.montage(videos, {}, video, musique, cfg_video)   # vidéos enchaînées, musique sur l'ensemble
     else:
         visuels.creer_video(images_tk, video, musique, cfg_video)
+    if videos and images_tk:
+        diaporama = sortie_videos / f"{aujourdhui}_photos.mp4"
+        visuels.creer_video(images_tk, diaporama, musique_choisie, cfg_video)
     print(f"Son : {musique.name if musique else ('son d’origine' if garder_son else 'aucun')}")
     accroche_ecran = texte.texte_ecran(contenu, produits, produit_nom)
     if cfg_video.get("texte_ecran", True) and accroche_ecran:
-        avec_texte = video.with_name(video.stem + "_texte.mp4")
-        if montage.ajouter_texte_ecran(video, accroche_ecran, avec_texte, cfg_video) == avec_texte:
-            avec_texte.replace(video)      # même nom de fichier, version avec le texte
+        for v in [video, diaporama]:
+            if v:
+                avec_texte = v.with_name(v.stem + "_texte.mp4")
+                if montage.ajouter_texte_ecran(v, accroche_ecran, avec_texte, cfg_video) == avec_texte:
+                    avec_texte.replace(v)      # même nom de fichier, version avec le texte
         print(f"Texte à l'écran : {' / '.join(accroche_ecran)}")
+    # Stories : d'abord les photos (s'il y a aussi une vidéo), puis la vidéo, découpée en parties de 59 s max.
+    stories = ([diaporama] if diaporama else []) + montage.decouper(video, sortie_videos, 59)
+    print(f"Stories : {len(stories)} ({', '.join(f'{montage.infos_video(s)[0]:.0f} s' for s in stories)})")
     cfg_ig = cfg.get("instagram", {})
     formats_ig = list(cfg_ig.get("formats", ["post", "reel", "story"]))
     if "reel" in formats_ig and genre not in cfg_ig.get("reel_si", ["video", "serie"]):
         formats_ig.remove("reel")              # Reel seulement pour une vidéo ou une série
-    if genre == "video" and "post" in formats_ig and "reel" in formats_ig:
-        formats_ig.remove("reel")              # une vidéo publiée dans le fil EST un Reel : pas de doublon
+    if not images_ig and "post" in formats_ig and "reel" in formats_ig:
+        formats_ig.remove("reel")              # pas de photo : le post EST la vidéo (Reel dans le fil), pas de doublon
     print(f"Formats Instagram pour ce contenu ({genre}) : {formats_ig}")
     if test:
         apercu = legende
         apercu += f"\n\n---\nTikTok :\n{titre_tiktok}"
         apercu += f"\n\n---\nFormule : {contenu.get('formule')}\nTexte à l'écran : {' / '.join(accroche_ecran)}"
         apercu += f"\nContenu : {genre}\nFormats Instagram : {formats_ig}\nMusique : {musique.name if musique else 'aucune'}"
+        apercu += f"\nStories : {', '.join(f'{s.name} ({montage.infos_video(s)[0]:.0f} s)' for s in stories)}"
         if source == "ia":
             apercu += f"\nImages : {', '.join(fournisseurs_image)}\nCouleurs : {contenu.get('couleur_image')}"
             for i, prompt in enumerate(contenu["prompts_image"], 1):
@@ -331,29 +344,24 @@ def main() -> int:
             erreurs.append("instagram_token")
     if compte:
         def publier_post():
-            if genre == "video":   # vidéo dans le fil = Reel partagé dans le fil
+            if not images_url:     # pas de photo : la vidéo est publiée dans le fil (Reel partagé)
                 return instagram.publier_reel(compte, video, legende, True)
-            if not videos:
-                return instagram.publier(compte, images_url, legende)
-            url_de = dict(zip(photos, images_url))
-            elements = [url_de[f] if f in url_de else
-                        montage.video_seule(f, temp / f"carrousel_{i}.mp4", musique_choisie, cfg_video,
-                                            garder_son, (1080, 1350))
-                        for i, f in enumerate(fichiers)]
-            try:
-                return instagram.publier(compte, elements, legende)
-            except Exception as e:
-                if not images_url:
-                    raise
-                print(f"::warning title=Carrousel avec vidéos refusé::{e} : nouvel essai avec les photos seules.")
-                return instagram.publier(compte, images_url, legende)
+            return instagram.publier(compte, images_url, legende)   # photo ou carrousel de photos
+
+        def publier_stories():
+            # Une Story par fichier, dans l'ordre. En rattrapage, on ne republie pas celles déjà en ligne.
+            ids = list((en_attente or {}).get("instagram_story_ids", []))
+            for s in stories[len(ids):]:
+                ids.append(instagram.publier_story(compte, s))
+                resultat["instagram_story_ids"] = list(ids)
+            return ids
         if "post" in formats_ig:
             tenter("instagram_post", publier_post)
         if "reel" in formats_ig:
             tenter("instagram_reel", lambda: instagram.publier_reel(
                 compte, video, legende, cfg_ig.get("reel_dans_le_fil", True)))
         if "story" in formats_ig:
-            tenter("instagram_story", lambda: instagram.publier_story(compte, montage.couper(video, temp / "story.mp4", 59)))
+            tenter("instagram_story", publier_stories)
 
     def publier_tiktok():
         acces, refresh = tiktok.rafraichir(os.environ["TIKTOK_CLIENT_KEY"],
@@ -383,6 +391,8 @@ def main() -> int:
         for nom in reussites:
             e[nom] = resultat[nom]
             e.pop(f"{nom}_erreur", None)
+        if "instagram_story_ids" in resultat:
+            e["instagram_story_ids"] = resultat["instagram_story_ids"]
         for nom in erreurs:
             if f"{nom}_erreur" in resultat:
                 e[f"{nom}_erreur"] = resultat[f"{nom}_erreur"]
