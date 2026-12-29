@@ -213,9 +213,7 @@ autres phrases, autres hashtags), qui décrivent ce que montre CETTE publication
 - « legende_instagram » et « legende_tiktok » : le post photo / carrousel ({nb_photos} photo(s)) :
   UNIQUEMENT ce que montrent les photos (par exemple le sac, la poudre, la pâte, une pièce), plus les
   informations du catalogue sur ce produit. Si une vidéo accompagne les photos, ne parle pas de ce
-  qu'elle montre (geste, versement, moule...) dans ces légendes.
-- Aucune légende ne donne de conseil ou d'astuce technique (« versez en flux continu », « évite les
-  bulles »...) qui ne figure pas dans le catalogue ou la note."""
+  qu'elle montre (geste, versement, moule...) dans ces légendes."""
     if reel_photos:
         video += """
 - « legende_reel_photos » : le Reel diaporama de ces mêmes photos : un autre angle (par exemple
