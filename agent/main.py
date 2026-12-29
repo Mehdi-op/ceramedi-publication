@@ -180,7 +180,7 @@ def main() -> int:
         apercus_ia = list(images)
         for v in videos:
             apercus_ia += montage.images_de_video(v)
-        note_ia = note
+        note_ia = note + f"\n[Nom du fichier ou du dossier déposé : « {element.stem} » ; il désigne souvent le produit.]"
         if videos:
             note_ia += (f"\n[Contenu publié : {len(photos)} photo(s) et {len(videos)} vidéo(s). "
                         "Certaines images ci-jointes sont des extraits de vidéo.]")
