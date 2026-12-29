@@ -81,6 +81,11 @@ instagram:
 
 tiktok:
   actif: true
+  # brouillon : la vidéo arrive dans la boîte de réception TikTok (notification), vous publiez
+  #             vous-même depuis l'application en collant la légende (data/tiktok_legende.txt).
+  #             Vidéo publique, choix possible d'un son TikTok. Scope video.upload.
+  # direct    : publication automatique (scope video.publish) ; sans audit TikTok, privée uniquement.
+  mode: brouillon
   # SELF_ONLY tant que l'app n'a pas passé l'audit TikTok,
   # puis PUBLIC_TO_EVERYONE.
   confidentialite: SELF_ONLY

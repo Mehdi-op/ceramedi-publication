@@ -361,6 +361,16 @@ def main() -> int:
                                            os.environ["TIKTOK_REFRESH_TOKEN"])
         if refresh != os.environ["TIKTOK_REFRESH_TOKEN"]:
             enregistrer_secret("TIKTOK_REFRESH_TOKEN", refresh)
+        if cfg.get("tiktok", {}).get("mode", "brouillon") == "brouillon":
+            publish_id = tiktok.envoyer_brouillon(acces, video)
+            # La légende ne peut pas accompagner un brouillon : on la met à disposition pour la coller.
+            print(f"::notice title=TikTok : brouillon envoyé, légende à coller::{titre_tiktok.replace(chr(10), ' %0A')}")
+            if os.environ.get("GITHUB_STEP_SUMMARY"):
+                with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+                    f.write("## TikTok : vidéo envoyée en brouillon\n\nOuvrez la notification dans l'application "
+                            "TikTok, puis collez cette légende :\n\n```\n" + titre_tiktok + "\n```\n")
+            (RACINE / "data" / "tiktok_legende.txt").write_text(titre_tiktok + "\n", encoding="utf-8")
+            return publish_id
         return tiktok.publier(acces, video, titre_tiktok,
                               cfg.get("tiktok", {}).get("confidentialite", "SELF_ONLY"), ia=(source == "ia"))
     if tiktok_actif:

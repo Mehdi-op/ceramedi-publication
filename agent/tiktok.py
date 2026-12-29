@@ -30,10 +30,42 @@ def _post(token: str, chemin: str, corps: dict) -> dict:
 
 
 def verifier(token: str) -> str:
-    """Lecture seule : compte autorisé et niveaux de confidentialité possibles (rien n'est publié)."""
-    d = _post(token, "/post/publish/creator_info/query/", {})
-    nom = d.get("creator_username") or d.get("creator_nickname") or "?"
-    return f"@{nom}, confidentialités autorisées : {', '.join(d.get('privacy_level_options', [])) or '?'}"
+    """Lecture seule : compte autorisé et permissions accordées (rien n'est publié)."""
+    d = http("GET", f"{API}/user/info/", params={"fields": "open_id,display_name"},
+             headers={"Authorization": f"Bearer {token}"}).json()
+    if d.get("error", {}).get("code", "ok") != "ok":
+        raise ErreurAPI(f"TikTok /user/info/ : {d['error']}")
+    return f"compte « {d.get('data', {}).get('user', {}).get('display_name', '?')} »"
+
+
+def _envoyer(token: str, chemin_init: str, corps: dict, video: Path) -> str:
+    """Init + envoi du fichier en un morceau. Renvoie le publish_id."""
+    taille = os.path.getsize(video)
+    corps["source_info"] = {"source": "FILE_UPLOAD", "video_size": taille,
+                            "chunk_size": taille, "total_chunk_count": 1}
+    init = _post(token, chemin_init, corps)
+    http("PUT", init["upload_url"], attendu=(200, 201), data=video.read_bytes(), headers={
+        "Content-Type": "video/mp4",
+        "Content-Length": str(taille),
+        "Content-Range": f"bytes 0-{taille - 1}/{taille}",
+    }, timeout=300)
+    return init["publish_id"]
+
+
+def envoyer_brouillon(token: str, video: Path) -> str:
+    """Envoie la vidéo dans la boîte de réception TikTok du compte (brouillon, scope video.upload).
+    Le compte reçoit une notification et publie lui-même depuis l'application TikTok."""
+    publish_id = _envoyer(token, "/post/publish/inbox/video/init/", {}, video)
+    for _ in range(40):
+        statut = _post(token, "/post/publish/status/fetch/", {"publish_id": publish_id})
+        etat = statut.get("status")
+        if etat in ("SEND_TO_USER_INBOX", "PUBLISH_COMPLETE"):
+            return publish_id
+        if etat == "FAILED":
+            raise ErreurAPI(f"TikTok : envoi du brouillon échoué ({statut.get('fail_reason')})")
+        time.sleep(8)
+    print("TikTok : traitement encore en cours, le brouillon devrait arriver sous peu.")
+    return publish_id
 
 
 def publier(token: str, video: Path, titre: str, confidentialite: str, ia: bool) -> str:
@@ -43,8 +75,7 @@ def publier(token: str, video: Path, titre: str, confidentialite: str, ia: bool)
         print(f"TikTok : « {confidentialite} » non autorisé ({options}), repli sur SELF_ONLY.")
         confidentialite = "SELF_ONLY"
 
-    taille = os.path.getsize(video)
-    init = _post(token, "/post/publish/video/init/", {
+    publish_id = _envoyer(token, "/post/publish/video/init/", {
         "post_info": {
             "title": titre,
             "privacy_level": confidentialite,
@@ -53,17 +84,7 @@ def publier(token: str, video: Path, titre: str, confidentialite: str, ia: bool)
             "disable_stitch": False,
             "is_aigc": ia,
         },
-        "source_info": {"source": "FILE_UPLOAD", "video_size": taille,
-                        "chunk_size": taille, "total_chunk_count": 1},
-    })
-
-    http("PUT", init["upload_url"], attendu=(200, 201), data=video.read_bytes(), headers={
-        "Content-Type": "video/mp4",
-        "Content-Length": str(taille),
-        "Content-Range": f"bytes 0-{taille - 1}/{taille}",
-    }, timeout=300)
-
-    publish_id = init["publish_id"]
+    }, video)
     for _ in range(40):
         statut = _post(token, "/post/publish/status/fetch/", {"publish_id": publish_id})
         etat = statut.get("status")

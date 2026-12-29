@@ -22,12 +22,14 @@ if len(client_secret) < 20 or any(ord(c) < 32 for c in client_secret):
     print(f"Le secret saisi semble incomplet ({len(client_secret)} caractère(s)). Collez-le ici (il sera visible) :")
     client_secret = input("Client secret : ").strip()
 print(f"Client key : {len(client_key)} caractères, Client secret : {len(client_secret)} caractères.")
-redirect_uri = input("Redirect URI (exactement celle déclarée dans l'app, ex. https://ceramedi.com/) : ").strip()
+redirect_uri = input("Redirect URI (exactement celle déclarée dans l'app, ex. https://ceramedi.com/fr/) : ").strip()
+
+scopes = input("Autorisations [user.info.basic,video.upload] : ").strip() or "user.info.basic,video.upload"
 
 etat = secrets.token_urlsafe(16)
 url = "https://www.tiktok.com/v2/auth/authorize/?" + urllib.parse.urlencode({
     "client_key": client_key,
-    "scope": "user.info.basic,video.publish",
+    "scope": scopes,
     "response_type": "code",
     "redirect_uri": redirect_uri,
     "state": etat,
