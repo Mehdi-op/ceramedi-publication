@@ -260,6 +260,8 @@ def main() -> int:
     # Stories : d'abord les photos (s'il y a aussi une vidéo), puis la vidéo, découpée en parties de 59 s max.
     stories = ([diaporama] if diaporama else []) + montage.decouper(video, sortie_videos, 59)
     print(f"Stories : {len(stories)} ({', '.join(f'{montage.infos_video(s)[0]:.0f} s' for s in stories)})")
+    # Reels (et brouillons TikTok) : photos + vidéo dans un dossier = deux vidéos, le diaporama puis la vidéo.
+    reels = ([diaporama] if diaporama else []) + [video]
     cfg_ig = cfg.get("instagram", {})
     formats_ig = list(cfg_ig.get("formats", ["post", "reel", "story"]))
     if "reel" in formats_ig and genre not in cfg_ig.get("reel_si", ["video", "serie"]):
@@ -273,6 +275,7 @@ def main() -> int:
         apercu += f"\n\n---\nFormule : {contenu.get('formule')}\nTexte à l'écran : {' / '.join(accroche_ecran)}"
         apercu += f"\nContenu : {genre}\nFormats Instagram : {formats_ig}\nMusique : {musique.name if musique else 'aucune'}"
         apercu += f"\nStories : {', '.join(f'{s.name} ({montage.infos_video(s)[0]:.0f} s)' for s in stories)}"
+        apercu += f"\nReels et TikTok : {', '.join(f'{r.name} ({montage.infos_video(r)[0]:.0f} s)' for r in reels)}"
         if source == "ia":
             apercu += f"\nImages : {', '.join(fournisseurs_image)}\nCouleurs : {contenu.get('couleur_image')}"
             for i, prompt in enumerate(contenu["prompts_image"], 1):
@@ -348,6 +351,13 @@ def main() -> int:
                 return instagram.publier_reel(compte, video, legende, True)
             return instagram.publier(compte, images_url, legende)   # photo ou carrousel de photos
 
+        def publier_reels():
+            ids = list((en_attente or {}).get("instagram_reel_ids", []))
+            for r in reels[len(ids):]:
+                ids.append(instagram.publier_reel(compte, r, legende, cfg_ig.get("reel_dans_le_fil", True)))
+                resultat["instagram_reel_ids"] = list(ids)
+            return ids
+
         def publier_stories():
             # Une Story par fichier, dans l'ordre. En rattrapage, on ne republie pas celles déjà en ligne.
             ids = list((en_attente or {}).get("instagram_story_ids", []))
@@ -358,8 +368,7 @@ def main() -> int:
         if "post" in formats_ig:
             tenter("instagram_post", publier_post)
         if "reel" in formats_ig:
-            tenter("instagram_reel", lambda: instagram.publier_reel(
-                compte, video, legende, cfg_ig.get("reel_dans_le_fil", True)))
+            tenter("instagram_reel", publier_reels)
         if "story" in formats_ig:
             tenter("instagram_story", publier_stories)
 
@@ -369,8 +378,13 @@ def main() -> int:
                                            os.environ["TIKTOK_REFRESH_TOKEN"])
         if refresh != os.environ["TIKTOK_REFRESH_TOKEN"]:
             enregistrer_secret("TIKTOK_REFRESH_TOKEN", refresh)
-        if cfg.get("tiktok", {}).get("mode", "brouillon") == "brouillon":
-            publish_id = tiktok.envoyer_brouillon(acces, video)
+        ids = list((en_attente or {}).get("tiktok_ids", []))
+        brouillon = cfg.get("tiktok", {}).get("mode", "brouillon") == "brouillon"
+        for v in reels[len(ids):]:
+            ids.append(tiktok.envoyer_brouillon(acces, v) if brouillon else tiktok.publier(
+                acces, v, titre_tiktok, cfg.get("tiktok", {}).get("confidentialite", "SELF_ONLY"), ia=(source == "ia")))
+            resultat["tiktok_ids"] = list(ids)
+        if brouillon:
             # La légende ne peut pas accompagner un brouillon : on la met à disposition pour la coller.
             print(f"::notice title=TikTok : brouillon envoyé, légende à coller::{titre_tiktok.replace(chr(10), ' %0A')}")
             if os.environ.get("GITHUB_STEP_SUMMARY"):
@@ -378,9 +392,7 @@ def main() -> int:
                     f.write("## TikTok : vidéo envoyée en brouillon\n\nOuvrez la notification dans l'application "
                             "TikTok, puis collez cette légende :\n\n```\n" + titre_tiktok + "\n```\n")
             (RACINE / "data" / "tiktok_legende.txt").write_text(titre_tiktok + "\n", encoding="utf-8")
-            return publish_id
-        return tiktok.publier(acces, video, titre_tiktok,
-                              cfg.get("tiktok", {}).get("confidentialite", "SELF_ONLY"), ia=(source == "ia"))
+        return ids
     if tiktok_actif:
         tenter("tiktok", publier_tiktok)
 
@@ -391,8 +403,9 @@ def main() -> int:
         for nom in reussites:
             e[nom] = resultat[nom]
             e.pop(f"{nom}_erreur", None)
-        if "instagram_story_ids" in resultat:
-            e["instagram_story_ids"] = resultat["instagram_story_ids"]
+        for cle in ("instagram_story_ids", "instagram_reel_ids", "tiktok_ids"):
+            if cle in resultat:
+                e[cle] = resultat[cle]
         for nom in erreurs:
             if f"{nom}_erreur" in resultat:
                 e[f"{nom}_erreur"] = resultat[f"{nom}_erreur"]
