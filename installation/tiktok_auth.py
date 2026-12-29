@@ -16,6 +16,12 @@ import webbrowser
 
 client_key = input("Client key : ").strip()
 client_secret = getpass.getpass("Client secret (ne s'affiche pas quand vous tapez ou collez) : ").strip()
+# Dans certains terminaux Windows, le collage (Ctrl+V) ne fonctionne pas dans une saisie masquée :
+# on vérifie la longueur et, si besoin, on redemande en saisie visible.
+if len(client_secret) < 20 or any(ord(c) < 32 for c in client_secret):
+    print(f"Le secret saisi semble incomplet ({len(client_secret)} caractère(s)). Collez-le ici (il sera visible) :")
+    client_secret = input("Client secret : ").strip()
+print(f"Client key : {len(client_key)} caractères, Client secret : {len(client_secret)} caractères.")
 redirect_uri = input("Redirect URI (exactement celle déclarée dans l'app, ex. https://ceramedi.com/) : ").strip()
 
 etat = secrets.token_urlsafe(16)
