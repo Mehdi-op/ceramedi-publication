@@ -179,12 +179,14 @@ def main() -> int:
         images = [visuels.ouvrir_photo(f) for f in photos]
         apercus_ia = list(images)
         for v in videos:
-            apercus_ia += montage.images_de_video(v)
+            apercus_ia += montage.images_de_video(v, 4)
         note_ia = note + f"\n[Nom du fichier ou du dossier déposé : « {element.stem} » ; il désigne souvent le produit.]"
         if videos:
             note_ia += (f"\n[Contenu publié : {len(photos)} photo(s) et {len(videos)} vidéo(s). "
                         "Certaines images ci-jointes sont des extraits de vidéo.]")
-        contenu = texte.depuis_photos(cfg, produits, apercus_ia[:10], note_ia, hist)
+        apercus_ia = apercus_ia[-10:] if videos else apercus_ia[:10]     # garder les extraits de la vidéo
+        contenu = texte.depuis_photos(cfg, produits, apercus_ia, note_ia, hist,
+                                      nb_extraits=min(len(apercus_ia), 4 * len(videos)))
         produit_nom, pilier = contenu.get("produit"), genre
     else:
         source, genre, element, photos, videos, fichiers, consignes = "ia", "ia", None, [], [], [], {}
@@ -250,13 +252,16 @@ def main() -> int:
         visuels.creer_video(images_tk, diaporama, musique_choisie, cfg_video)
     print(f"Son : {musique.name if musique else ('son d’origine' if garder_son else 'aucun')}")
     accroche_ecran = texte.texte_ecran(contenu, produits, produit_nom)
-    if cfg_video.get("texte_ecran", True) and accroche_ecran:
-        for v in [video, diaporama]:
-            if v:
+    # Sur une vraie vidéo : 2 lignes qui décrivent ce qui s'y passe. Sur un diaporama : produit et format.
+    texte_sur_video = (texte.texte_video(contenu) if videos else []) or accroche_ecran
+    if cfg_video.get("texte_ecran", True):
+        for v, lignes in ((video, texte_sur_video), (diaporama, accroche_ecran)):
+            if v and lignes:
                 avec_texte = v.with_name(v.stem + "_texte.mp4")
-                if montage.ajouter_texte_ecran(v, accroche_ecran, avec_texte, cfg_video) == avec_texte:
+                if montage.ajouter_texte_ecran(v, lignes, avec_texte, cfg_video) == avec_texte:
                     avec_texte.replace(v)      # même nom de fichier, version avec le texte
-        print(f"Texte à l'écran : {' / '.join(accroche_ecran)}")
+        print(f"Texte à l'écran : vidéo « {' / '.join(texte_sur_video)} »"
+              + (f", photos « {' / '.join(accroche_ecran)} »" if diaporama else ""))
     # Stories : d'abord les photos (s'il y a aussi une vidéo), puis la vidéo, découpée en parties de 59 s max.
     stories = ([diaporama] if diaporama else []) + montage.decouper(video, sortie_videos, 59)
     print(f"Stories : {len(stories)} ({', '.join(f'{montage.infos_video(s)[0]:.0f} s' for s in stories)})")
@@ -272,7 +277,9 @@ def main() -> int:
     if test:
         apercu = legende
         apercu += f"\n\n---\nTikTok :\n{titre_tiktok}"
-        apercu += f"\n\n---\nFormule : {contenu.get('formule')}\nTexte à l'écran : {' / '.join(accroche_ecran)}"
+        apercu += f"\n\n---\nFormule : {contenu.get('formule')}\nTexte à l'écran : {' / '.join(texte_sur_video)}"
+        if diaporama:
+            apercu += f"\nTexte à l'écran (diaporama des photos) : {' / '.join(accroche_ecran)}"
         apercu += f"\nContenu : {genre}\nFormats Instagram : {formats_ig}\nMusique : {musique.name if musique else 'aucune'}"
         apercu += f"\nStories : {', '.join(f'{s.name} ({montage.infos_video(s)[0]:.0f} s)' for s in stories)}"
         apercu += f"\nReels et TikTok : {', '.join(f'{r.name} ({montage.infos_video(r)[0]:.0f} s)' for r in reels)}"

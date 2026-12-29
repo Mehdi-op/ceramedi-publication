@@ -196,12 +196,23 @@ def _data_uri(image: Image.Image) -> str:
     return "data:image/jpeg;base64," + base64.b64encode(tampon.getvalue()).decode()
 
 
-def depuis_photos(cfg: dict, produits: list, images: list, note: str, hist: list) -> dict:
+def depuis_photos(cfg: dict, produits: list, images: list, note: str, hist: list, nb_extraits: int = 0) -> dict:
+    """nb_extraits : les nb_extraits dernières images sont des extraits de la vraie vidéo (ordre chronologique)."""
     plusieurs = len(images) > 1
+    video = ""
+    champ_video = ""
+    if nb_extraits:
+        video = f"""
+Les {nb_extraits} dernières images sont des extraits de la VIDÉO, dans l'ordre chronologique.
+- Dans les légendes Instagram et TikTok, décris en une phrase ce que montre la vidéo (le geste, l'étape),
+  uniquement ce qui est visible.
+- Rédige aussi « texte_video » : 2 lignes affichées sur la vidéo, qui disent rapidement ce qui s'y passe."""
+        champ_video = ''',
+  "texte_video": ["2 lignes de 3 à 7 mots chacune, sans emoji ni hashtag, qui décrivent ce qui se passe dans la vidéo (forme : « [geste ou étape] [produit] », puis « [où ou comment] » ; d'après les images uniquement)"]'''
     consigne = f"""Voici {"une série de " + str(len(images)) + " vraies photos" if plusieurs else "une vraie photo"} prise(s) par l'entreprise.
 {"Elles seront publiées ensemble (carrousel Instagram et diaporama TikTok). " if plusieurs else ""}Rédige le post qui l'accompagne.
 Note de l'entreprise : {note or "(aucune)"}
-Décris uniquement ce qui est réellement visible ; appuie-toi sur la note pour identifier le produit.
+Décris uniquement ce qui est réellement visible ; appuie-toi sur la note pour identifier le produit.{video}
 
 Sujets déjà publiés, à ne pas répéter :
 {_derniers_sujets(hist)}
@@ -213,7 +224,7 @@ Réponds avec ce JSON :
 {{
   "sujet": "résumé du post en une phrase",
   "produit": "nom du produit du catalogue concerné, ou null",
-  {_champs_texte(cfg)}
+  {_champs_texte(cfg)}{champ_video}
 }}"""
     parts = [{"type": "text", "text": consigne}]
     parts += [{"type": "image_url", "image_url": {"url": _data_uri(img)}} for img in images[:10]]
@@ -272,6 +283,14 @@ def texte_ecran(contenu: dict, produits: list, nom: str | None) -> list:
         identite = f"{cat[:1].upper() + cat[1:]} {fiche['nom']}".strip()
         return [l for l in (identite, format_produit(produits, nom)) if l]
     lignes = contenu.get("texte_ecran") or []
+    if isinstance(lignes, str):
+        lignes = [lignes]
+    return [_nettoyer(str(l)) for l in lignes if str(l).strip()][:2]
+
+
+def texte_video(contenu: dict) -> list:
+    """Les 2 lignes qui décrivent la vraie vidéo, affichées sur elle (vide s'il n'y en a pas)."""
+    lignes = contenu.get("texte_video") or []
     if isinstance(lignes, str):
         lignes = [lignes]
     return [_nettoyer(str(l)) for l in lignes if str(l).strip()][:2]
