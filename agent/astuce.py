@@ -76,7 +76,7 @@ Réponds avec ce JSON :
 {{
   "titre": "l'astuce en une phrase, 45 à 80 caractères, sans emoji (texte principal de l'image)",
   "explication": "1 ou 2 phrases, 60 à 150 caractères, qui disent pourquoi ou comment (sous le titre)",
-  "legende": "600 à 1200 caractères, description détaillée de l'astuce : une première ligne d'accroche, puis 2 à 4 paragraphes courts qui expliquent pourquoi elle fonctionne, comment la mettre en pratique pas à pas (geste, moment, matériel) et l'erreur à éviter ; vouvoiement, emojis avec parcimonie ; termine par : {cfg['marque']['appel_action']}",
+  "legende": "350 à 600 caractères AU TOTAL, appel à l'action compris : une ligne d'accroche, puis 2 ou 3 phrases courtes (pourquoi l'astuce marche et comment l'appliquer) ; vouvoiement ; termine par : {cfg['marque']['appel_action']}",
   "hashtags": ["{nb - len(cfg.get('hashtags_fixes', []))} hashtags spécialisés sans accents, dont un sur l'astuce (ex. #astuceceramique)"]
 }}"""
     contenu = texte._appel(cfg["ia"], [
