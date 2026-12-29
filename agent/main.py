@@ -217,7 +217,8 @@ def main() -> int:
     # Son : par défaut la musique du dossier musiques/ (elle remplace le son des vidéos).
     # Note : « son: original » garde le son de la vidéo, « son: aucun » = silence,
     #        « musique: fichier.mp3 » impose un morceau.
-    musique = visuels.choisir_musique(MUSIQUES, [h.get("musique") for h in hist if h.get("musique")])
+    deja_utilisees = [m for h in hist for m in (h.get("musique_photos"), h.get("musique")) if m]
+    musique = visuels.choisir_musique(MUSIQUES, deja_utilisees)
     if en_attente and en_attente.get("musique") and (MUSIQUES / en_attente["musique"]).exists():
         musique = MUSIQUES / en_attente["musique"]       # rattrapage : même morceau que la première fois
     son = consignes.get("son", "").lower()
@@ -233,6 +234,14 @@ def main() -> int:
     if not musique and son != "aucun":
         garder_son = True          # pas de musique disponible : on garde le son d'origine
     musique_choisie = musique
+    # Photos + vidéo : le diaporama des photos prend un autre morceau que la vidéo.
+    musique_photos = None
+    if videos and photos and son != "aucun":
+        if en_attente and en_attente.get("musique_photos") and (MUSIQUES / en_attente["musique_photos"]).exists():
+            musique_photos = MUSIQUES / en_attente["musique_photos"]
+        else:
+            musique_photos = visuels.choisir_musique(
+                MUSIQUES, deja_utilisees + ([musique_choisie.name] if musique_choisie else []))
 
     # video : la vidéo du Reel et de TikTok. S'il y a de vraies vidéos, c'est elles seules (les photos
     # vont dans le carrousel et dans une Story à part) ; sinon le diaporama des photos.
@@ -249,8 +258,9 @@ def main() -> int:
         visuels.creer_video(images_tk, video, musique, cfg_video)
     if videos and images_tk:
         diaporama = sortie_videos / f"{aujourdhui}_photos.mp4"
-        visuels.creer_video(images_tk, diaporama, musique_choisie, cfg_video)
-    print(f"Son : {musique.name if musique else ('son d’origine' if garder_son else 'aucun')}")
+        visuels.creer_video(images_tk, diaporama, musique_photos, cfg_video)
+    print(f"Son : {musique.name if musique else ('son d’origine' if garder_son else 'aucun')}"
+          + (f" ; photos : {musique_photos.name if musique_photos else 'aucun'}" if diaporama else ""))
     accroche_ecran = texte.texte_ecran(contenu, produits, produit_nom)
     # Sur une vraie vidéo : 2 lignes qui décrivent ce qui s'y passe. Sur un diaporama : produit et format.
     texte_sur_video = (texte.texte_video(contenu) if videos else []) or accroche_ecran
@@ -281,6 +291,8 @@ def main() -> int:
         if diaporama:
             apercu += f"\nTexte à l'écran (diaporama des photos) : {' / '.join(accroche_ecran)}"
         apercu += f"\nContenu : {genre}\nFormats Instagram : {formats_ig}\nMusique : {musique.name if musique else 'aucune'}"
+        if diaporama:
+            apercu += f"\nMusique du diaporama des photos : {musique_photos.name if musique_photos else 'aucune'}"
         apercu += f"\nStories : {', '.join(f'{s.name} ({montage.infos_video(s)[0]:.0f} s)' for s in stories)}"
         apercu += f"\nReels et TikTok : {', '.join(f'{r.name} ({montage.infos_video(r)[0]:.0f} s)' for r in reels)}"
         if source == "ia":
@@ -323,7 +335,8 @@ def main() -> int:
     resultat = {"date": aujourdhui, "heure": f"{maintenant:%H:%M}", "source": source,
                 "genre": genre, "pilier": pilier, "formule": contenu.get("formule"), "produit": produit_nom, "sujet": contenu.get("sujet"),
                 "photo": element.name if element else None, "images_ia": fournisseurs_image or None,
-                "musique": musique.name if musique else None, "medias": [f"medias/{f.name}" for f in images_ig],
+                "musique": musique.name if musique else None,
+                "musique_photos": musique_photos.name if musique_photos else None, "medias": [f"medias/{f.name}" for f in images_ig],
                 "contenu": contenu}
     erreurs, reussites = [], []
 
