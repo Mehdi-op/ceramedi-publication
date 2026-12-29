@@ -17,39 +17,5 @@
     "instagram_post": "17936048739427927",
     "instagram_story": "18159664492466522",
     "publie": true
-  },
-  {
-    "date": "2026-12-29",
-    "heure": "13:34",
-    "source": "photo",
-    "genre": "photo",
-    "pilier": "photo",
-    "formule": "coulisses",
-    "produit": "K 140",
-    "sujet": "Présentation de la pastille de 10 kg de pâte faïence claire K 140 pour le tournage",
-    "photo": "K140.jpg",
-    "images_ia": null,
-    "musique": "folk-sweet-sun.mp3",
-    "medias": [
-      "medias/2026-12-29.jpg"
-    ],
-    "contenu": {
-      "sujet": "Présentation de la pastille de 10 kg de pâte faïence claire K 140 pour le tournage",
-      "produit": "K 140",
-      "formule": "coulisses",
-      "legende_instagram": "Le pain de pâte K 140 de 10 kg prêt pour le tournage dans votre atelier.\n\nCette pâte faïence claire se façonne directement sur le tour pour vos créations. Elle offre une plage de cuisson de 1000 à 1150 °C avec un résultat blanc après la cuisson.\n\nChaque pastille est emballée pour conserver son humidité et sa plasticité jusqu'à l'installation sur votre tour de potier.\n\nCommande sur WhatsApp : écrivez-nous en message privé ou rendez-vous sur ceramedi.com.",
-      "legende_tiktok": "Pain de pâte K 140 pour le tournage 🏺\n\nPastille plastique de 10 kg pour vos pièces.\n\nCommande sur WhatsApp, lien en bio.",
-      "texte_ecran": [],
-      "hashtags": [
-        "#ceramique",
-        "#faience",
-        "#tournage",
-        "#poterie",
-        "#tunisie"
-      ]
-    },
-    "tiktok_erreur": "POST https://open.tiktokapis.com/v2/post/publish/video/init/ : HTTP 403 {\"error\":{\"code\":\"unaudited_client_can_only_post_to_private_accounts\",\"message\":\"Please review our integration guidelines at https://developers.tiktok.com/doc/content-sharing-guidelines/\",\"log_id\":\"20261229123602736ED30587E23D3BCBA5\"}}",
-    "publie": false,
-    "a_rattraper": []
   }
 ]
