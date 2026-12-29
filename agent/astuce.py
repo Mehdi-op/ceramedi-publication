@@ -117,21 +117,14 @@ def dessiner(titre: str, explication: str, taille: tuple) -> Image.Image:
     marge = int(l * 0.1)
     largeur = l - 2 * marge
 
-    etiquette = _police("etiquette", int(l * 0.042))
     pf_titre, l_titre, t_titre = _bloc(d, titre, "titre", int(l * 0.082), int(l * 0.05), largeur, 5)
     pf_expl, l_expl, t_expl = _bloc(d, explication, "texte", int(l * 0.046), int(l * 0.034), largeur, 5)
 
     # Hauteur totale du bloc central pour le centrer verticalement
-    h_etiq = int(l * 0.042)
     esp_titre, esp_expl = int(t_titre * 1.28), int(t_expl * 1.45)
-    total = h_etiq + int(l * 0.075) + len(l_titre) * esp_titre + int(l * 0.06) + len(l_expl) * esp_expl
+    total = len(l_titre) * esp_titre + int(l * 0.06) + len(l_expl) * esp_expl
     y = (h - total) // 2 - int(h * 0.02)
 
-    texte_etiq = "ASTUCE DU JOUR"
-    d.text(((l - d.textlength(texte_etiq, font=etiquette)) / 2, y), texte_etiq, font=etiquette, fill=ROUGE)
-    y += h_etiq + int(l * 0.03)
-    d.line([(l / 2 - l * 0.06, y), (l / 2 + l * 0.06, y)], fill=ROUGE, width=4)
-    y += int(l * 0.045)
     for ligne in l_titre:
         d.text(((l - d.textlength(ligne, font=pf_titre)) / 2, y), ligne, font=pf_titre, fill=ROUGE)
         y += esp_titre
