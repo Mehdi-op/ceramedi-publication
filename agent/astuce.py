@@ -4,6 +4,7 @@
 Variables d'environnement : les mêmes que main.py (TEST=1 aperçu dans sortie/, FORCE=1 publier tout de suite).
 """
 import json
+import re
 import os
 import sys
 import tempfile
@@ -87,6 +88,54 @@ Réponds avec ce JSON :
     return contenu
 
 
+# Promesses invérifiables interdites (règle FIABILITÉ) : repérées après la rédaction, puis reformulées.
+MOTS_INTERDITS = re.compile(
+    r"\b(garanti\w*|garanti[rst]\w*|id[ée]a(?:l|le|les|ux)|parfait\w*|meilleur\w*|infaillible\w*|"
+    r"miracle\w*|imbattable\w*|z[ée]ro d[ée]faut)\b", re.IGNORECASE)
+REMPLACEMENTS = {"garantit": "favorise", "garantissent": "favorisent", "garantir": "favoriser",
+                 "garantie": "assurance", "idéal": "adapté", "idéale": "adaptée", "idéaux": "adaptés",
+                 "idéales": "adaptées", "parfait": "soigné", "parfaite": "soignée", "parfaits": "soignés",
+                 "parfaites": "soignées", "parfaitement": "bien"}
+CHAMPS = ("titre", "explication", "legende")
+
+
+def mots_interdits(contenu: dict) -> list:
+    return sorted({m.group(0).lower() for c in CHAMPS for m in MOTS_INTERDITS.finditer(str(contenu.get(c, "")))})
+
+
+def corriger_promesses(cfg: dict, contenu: dict) -> dict:
+    """Si un texte contient une promesse interdite (« garantit », « idéal »...), l'IA le reformule ;
+    à défaut, remplacement mot à mot par un terme neutre."""
+    trouves = mots_interdits(contenu)
+    if not trouves:
+        return contenu
+    print(f"::notice title=Astuce : reformulation::mots interdits trouvés : {', '.join(trouves)}")
+    textes = {c: contenu.get(c, "") for c in CHAMPS}
+    try:
+        corrige = texte._appel(cfg["ia"], [{"role": "user", "content": (
+            "Réécris ces textes en supprimant ces mots ou expressions de promesse : " + ", ".join(trouves)
+            + ". Garde le sens, le ton, la longueur et tout le reste à l'identique (même appel à l'action). "
+            "Réponds uniquement avec le même JSON (mêmes clés) :\n" + json.dumps(textes, ensure_ascii=False))}])
+        for c in CHAMPS:
+            if isinstance(corrige.get(c), str) and corrige[c].strip():
+                contenu[c] = corrige[c]
+    except Exception as e:
+        print(f"Reformulation par l'IA impossible ({e}) : remplacement mot à mot.")
+
+    def remplacer(m):
+        mot = m.group(0)
+        neutre = REMPLACEMENTS.get(mot.lower())
+        if not neutre:
+            return mot
+        return neutre[0].upper() + neutre[1:] if mot[0].isupper() else neutre
+    for c in CHAMPS:
+        contenu[c] = MOTS_INTERDITS.sub(remplacer, str(contenu.get(c, "")))
+    reste = mots_interdits(contenu)
+    if reste:
+        print(f"::warning title=Astuce : mots à vérifier::{', '.join(reste)} toujours présent(s) dans le texte.")
+    return contenu
+
+
 def _police(nom: str, taille: int) -> ImageFont.FreeTypeFont:
     chemin = next((p for p in POLICES[nom] if Path(p).exists()), None)
     return ImageFont.truetype(chemin, taille) if chemin else ImageFont.load_default(taille)
@@ -114,12 +163,47 @@ def _bloc(draw, texte_: str, nom_police: str, taille_max: int, taille_min: int, 
     return police, lignes, taille
 
 
+def _ampoule(d: ImageDraw.ImageDraw, cx: float, cy: float, r: float, couleur: str, fond: str) -> None:
+    """Petite ampoule allumée (globe, culot, rayons) dessinée en traits pleins."""
+    ep = max(3, int(r * 0.16))
+    for angle in (-90, -45, -135, 0, 180):            # rayons au-dessus et sur les côtés
+        a = angle * 3.14159 / 180
+        x1, y1 = cx + 1.45 * r * __import__("math").cos(a), cy + 1.45 * r * __import__("math").sin(a)
+        x2, y2 = cx + 1.95 * r * __import__("math").cos(a), cy + 1.95 * r * __import__("math").sin(a)
+        d.line([(x1, y1), (x2, y2)], fill=couleur, width=ep)
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=couleur)                     # globe
+    d.rectangle([cx - 0.5 * r, cy + 0.6 * r, cx + 0.5 * r, cy + 1.25 * r], fill=couleur)   # col
+    d.rectangle([cx - 0.42 * r, cy + 1.35 * r, cx + 0.42 * r, cy + 1.55 * r], fill=couleur)  # culot
+    d.arc([cx - 0.55 * r, cy - 0.55 * r, cx + 0.55 * r, cy + 0.55 * r], 200, 280, fill=fond, width=ep)  # reflet
+
+
+def _bandeau(d: ImageDraw.ImageDraw, l: int, y: int) -> int:
+    """Pastille rouge « ASTUCE DU JOUR » avec une ampoule, centrée. Renvoie le bas de la pastille."""
+    police = _police("etiquette", int(l * 0.05))
+    libelle = "ASTUCE DU JOUR"
+    t = int(l * 0.05)
+    r = t * 0.47                                   # rayon du globe de l'ampoule
+    larg_icone = int(r * 4.2)
+    pad_x, pad_y = int(l * 0.045), int(l * 0.028)
+    largeur = larg_icone + int(l * 0.015) + int(d.textlength(libelle, font=police)) + 2 * pad_x
+    hauteur = t + 2 * pad_y
+    x0 = (l - largeur) // 2
+    d.rounded_rectangle([x0, y, x0 + largeur, y + hauteur], radius=hauteur // 2, fill=ROUGE)
+    _ampoule(d, x0 + pad_x + larg_icone / 2, y + hauteur / 2 - r * 0.15, r * 0.9, CREME, ROUGE)
+    bbox = d.textbbox((0, 0), libelle, font=police)
+    d.text((x0 + pad_x + larg_icone + int(l * 0.015), y + (hauteur - (bbox[3] - bbox[1])) / 2 - bbox[1]),
+           libelle, font=police, fill=CREME)
+    return y + hauteur
+
+
 def dessiner(titre: str, explication: str, taille: tuple) -> Image.Image:
     l, h = taille
     img = Image.new("RGB", taille, CREME)
     d = ImageDraw.Draw(img)
     marge = int(l * 0.1)
     largeur = l - 2 * marge
+    # Bandeau en haut (plus bas sur la Story, sous la barre de progression d'Instagram)
+    bas_bandeau = _bandeau(d, l, int(h * (0.12 if h / l > 1.5 else 0.08)))
 
     pf_titre, l_titre, t_titre = _bloc(d, titre, "titre", int(l * 0.082), int(l * 0.05), largeur, 5)
     pf_expl, l_expl, t_expl = _bloc(d, explication, "texte", int(l * 0.046), int(l * 0.034), largeur, 5)
@@ -127,7 +211,7 @@ def dessiner(titre: str, explication: str, taille: tuple) -> Image.Image:
     # Hauteur totale du bloc central pour le centrer verticalement
     esp_titre, esp_expl = int(t_titre * 1.28), int(t_expl * 1.45)
     total = len(l_titre) * esp_titre + int(l * 0.06) + len(l_expl) * esp_expl
-    y = (h - total) // 2 - int(h * 0.02)
+    y = max(bas_bandeau + int(l * 0.08), (h - total) // 2 + int(h * 0.02))
 
     for ligne in l_titre:
         d.text(((l - d.textlength(ligne, font=pf_titre)) / 2, y), ligne, font=pf_titre, fill=ROUGE)
@@ -180,7 +264,7 @@ def main() -> int:
         contenu = du_jour
     else:
         du_jour = None
-        contenu = rediger(cfg, produits, hist)
+        contenu = corriger_promesses(cfg, rediger(cfg, produits, hist))
 
     titre, explication = texte._nettoyer(contenu["titre"]), texte._nettoyer(contenu["explication"])
     legende = (texte._nettoyer(contenu["legende"]) + "\n\n" + " ".join(texte.hashtags(cfg, contenu)))[:2200]

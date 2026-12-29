@@ -10,7 +10,7 @@ fuseau: Europe/Paris
 # Astuce du jour : un conseil technique court, en image (fond crème, texte rouge CeraMedi),
 # publié en post et en Story Instagram. Suit aussi « actif » ci-dessus.
 astuce:
-  actif: true
+  actif: false           # true = publication automatique de l'astuce chaque jour
   heure: 11              # heure locale de publication
   formats: [post, story]
   duree_story: 10         # la Story est une vidéo de l'astuce, avec une musique de musiques/
