@@ -93,6 +93,8 @@ ACCROCHE
 - Place le mot-clé principal (produit, technique : tournage, coulage, faïence...) dans les 2 premières phrases.
 
 CONTENU
+- Écris le nom du produit EXACTEMENT comme dans le catalogue (« K 140 », « GW/SG-T », « SG Blanc PO »),
+  jamais abrégé ni mélangé avec son format (pas de « Pastille K 10 kg »).
 - Ce n'est pas une fiche technique : 2 valeurs techniques AU MAXIMUM par légende, choisies pour
   l'angle du jour. Ne récite pas toute la fiche (elle est sur le site).
 - Décris un usage concret à l'atelier : ce que le céramiste en fait, à quelle étape (préparation,
