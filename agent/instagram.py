@@ -138,7 +138,20 @@ def _publier_conteneur(compte: Compte, conteneur: str, essais: int = 8) -> str:
             time.sleep(10 * (i + 1))
 
 
-def _envoyer_video(compte: Compte, video: Path, **champs) -> str:
+def _envoyer_video(compte: Compte, video: Path, essais: int = 3, **champs) -> str:
+    """Envoi vidéo avec nouveaux essais : Instagram refuse parfois un envoi (ProcessingFailedError)
+    qui passe la fois suivante. Chaque essai repart d'un conteneur neuf."""
+    for i in range(essais):
+        try:
+            return _envoyer_video_une_fois(compte, video, **champs)
+        except ErreurAPI as e:
+            if i == essais - 1:
+                raise
+            print(f"::warning title=Envoi vidéo Instagram::essai {i + 1} refusé ({str(e)[:200]}), nouvel essai dans 30 s")
+            time.sleep(30)
+
+
+def _envoyer_video_une_fois(compte: Compte, video: Path, **champs) -> str:
     """Crée un conteneur vidéo et envoie le fichier directement (envoi « resumable »). Renvoie le conteneur."""
     d = _conteneur(compte, upload_type="resumable", **champs)
     conteneur = d["id"]
