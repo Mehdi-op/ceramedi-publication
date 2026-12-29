@@ -196,18 +196,46 @@ def _data_uri(image: Image.Image) -> str:
     return "data:image/jpeg;base64," + base64.b64encode(tampon.getvalue()).decode()
 
 
-def depuis_photos(cfg: dict, produits: list, images: list, note: str, hist: list, nb_extraits: int = 0) -> dict:
-    """nb_extraits : les nb_extraits dernières images sont des extraits de la vraie vidéo (ordre chronologique)."""
+def depuis_photos(cfg: dict, produits: list, images: list, note: str, hist: list, nb_extraits: int = 0,
+                  reel_photos: bool = False) -> dict:
+    """nb_extraits : les nb_extraits dernières images sont des extraits de la vraie vidéo (ordre chronologique).
+    reel_photos : un Reel diaporama des photos est publié en plus du carrousel (il lui faut sa propre légende)."""
     plusieurs = len(images) > 1
+    nb_photos = len(images) - nb_extraits
+    video_a_part = bool(nb_extraits and nb_photos)      # photos ET vidéo : publiées séparément
+    court = cfg["marque"].get("appel_action_court", cfg["marque"]["appel_action"])
     video = ""
     champ_video = ""
+    if video_a_part or reel_photos:
+        video += f"""
+CHAQUE PUBLICATION A SA PROPRE LÉGENDE, différente des autres (autre accroche, autres phrases),
+qui décrit ce que montre CETTE publication :
+- « legende_instagram » et « legende_tiktok » : le post photo / carrousel ({nb_photos} photo(s)) :
+  ce que montrent les photos."""
+    if reel_photos:
+        video += """
+- « legende_reel_photos » : le Reel diaporama de ces mêmes photos : un autre angle (par exemple
+  l'usage à l'atelier ou le résultat), sans reprendre les phrases du carrousel."""
+        champ_video += ''',
+  "legende_reel_photos": "200 à 600 caractères : accroche différente de legende_instagram, puis l'appel à l'action"'''
     if nb_extraits:
-        video = f"""
-Les {nb_extraits} dernières images sont des extraits de la VIDÉO, dans l'ordre chronologique.
-- Dans les légendes Instagram et TikTok, décris en une phrase ce que montre la vidéo (le geste, l'étape),
-  uniquement ce qui est visible.
+        video += f"""
+Les {nb_extraits} dernières images sont des extraits de la VIDÉO, dans l'ordre chronologique."""
+        if video_a_part:
+            video += """
+- « legende_video » (Reel de la vidéo) et « legende_tiktok_video » : décrivent ce qui se passe dans
+  la vidéo (le geste, l'étape, la matière), uniquement ce qui est visible. Ne décris pas la vidéo
+  dans les légendes des photos, ni les photos dans celles de la vidéo."""
+            champ_video += f''',
+  "legende_video": "200 à 600 caractères : accroche propre à la vidéo, ce qu'on y voit, puis l'appel à l'action",
+  "legende_tiktok_video": "100 à 300 caractères : ce qu'on voit dans la vidéo, puis : {court}"'''
+        else:
+            video += """
+- Dans les légendes Instagram et TikTok, décris en une phrase ce que montre la vidéo (le geste,
+  l'étape), uniquement ce qui est visible."""
+        video += """
 - Rédige aussi « texte_video » : 2 lignes affichées sur la vidéo, qui disent rapidement ce qui s'y passe."""
-        champ_video = ''',
+        champ_video += ''',
   "texte_video": ["2 lignes de 3 à 7 mots chacune, sans emoji ni hashtag, qui décrivent ce qui se passe dans la vidéo (forme : « [geste ou étape] [produit] », puis « [où ou comment] » ; d'après les images uniquement)"]'''
     consigne = f"""Voici {"une série de " + str(len(images)) + " vraies photos" if plusieurs else "une vraie photo"} prise(s) par l'entreprise.
 {"Elles seront publiées ensemble (carrousel Instagram et diaporama TikTok). " if plusieurs else ""}Rédige le post qui l'accompagne.
@@ -257,6 +285,20 @@ def assembler(cfg: dict, contenu: dict, source: str) -> tuple[str, str]:
         instagram += "\n\n" + cfg["mention_ia"]
     tiktok = _nettoyer(contenu.get("legende_tiktok") or instagram[:300])
     return (instagram + "\n\n" + tags)[:2200], (tiktok + "\n\n" + tags)[:2200]
+
+
+def legendes(cfg: dict, contenu: dict, source: str) -> dict:
+    """Une légende par publication : post (photos), reel_photos (diaporama), video (Reel de la vidéo),
+    tiktok (photos ou vidéo seule), tiktok_video. Repli sur la légende du post si le champ manque."""
+    post, tiktok = assembler(cfg, contenu, source)
+    tags = " ".join(hashtags(cfg, contenu))
+
+    def avec_tags(cle: str, defaut: str) -> str:
+        t = _nettoyer(contenu.get(cle) or "")
+        return (t + "\n\n" + tags)[:2200] if t else defaut
+    return {"post": post, "reel_photos": avec_tags("legende_reel_photos", post),
+            "video": avec_tags("legende_video", post), "tiktok": tiktok,
+            "tiktok_video": avec_tags("legende_tiktok_video", tiktok)}
 
 
 def _fiche(produits: list, nom: str | None) -> dict | None:
