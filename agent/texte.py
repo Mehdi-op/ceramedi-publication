@@ -164,6 +164,21 @@ def _ordre_images(photo_en_tete: bool) -> str:
             " directement la matière déballée : pâte plastique nue, sans film ; ou poudre versée dans une coupelle.")
 
 
+_REGLES_IMAGES = """- MÊME PIÈCE d'une image à l'autre : quand une pièce revient (crue puis cuite par exemple), décris-la
+  avec EXACTEMENT les mêmes mots pour sa forme et sa taille réelle en centimètres (ex. « a small
+  round bowl about 12 cm wide and 6 cm tall »), le même support, le même angle et la même distance
+  de prise de vue. Seules la couleur et la surface changent après cuisson.
+- Scènes simples et crédibles, un seul sujet principal par image.
+- RÉALISME : privilégie ce que l'IA réussit : gros plans de matière (texture de la pâte, poudre),
+  objets simples posés (pain de pâte, bol de poudre, pièce crue, outils). ÉVITE ce qu'elle rate : mains,
+  visages, personnes, texte ou étiquette lisible, scènes chargées, objets complexes.
+- Décris chaque image comme une vraie photo prise au smartphone dans un atelier : cadrage (gros plan,
+  plan moyen), objectif (35 mm ou 50 mm), faible profondeur de champ, lumière naturelle d'une fenêtre,
+  et des imperfections réelles (poussière de terre, traces de doigts, établi en bois usé, léger
+  désordre flou à l'arrière-plan).
+- N'utilise jamais : hyperrealistic, 8K, 4K, studio, perfect, flawless, render, CGI, masterpiece."""
+
+
 def depuis_ia(cfg: dict, produits: list, produit: dict, pilier: str, hist: list, nb_images: int = 1,
               photo_en_tete: bool = False) -> dict:
     if nb_images > 1:
@@ -186,20 +201,8 @@ Consignes pour les images :
 - Matière crue : respecte exactement l'aspect de la matière crue ci-dessus.
 - {_mise_en_oeuvre(produit)}
 - Pièce cuite (objet fini) : sa couleur est EXACTEMENT la couleur après cuisson ci-dessus.
-- MÊME PIÈCE d'une image à l'autre : quand une pièce revient (crue puis cuite par exemple), décris-la
-  avec EXACTEMENT les mêmes mots pour sa forme et sa taille réelle en centimètres (ex. « a small
-  round bowl about 12 cm wide and 6 cm tall »), le même support, le même angle et la même distance
-  de prise de vue. Seules la couleur et la surface changent après cuisson.
   Aucune autre couleur de terre (pas de terre cuite orange ou rouge, sauf si c'est la couleur indiquée).
-- Scènes simples et crédibles, un seul sujet principal par image.
-- RÉALISME : privilégie ce que l'IA réussit : gros plans de matière (texture de la pâte, poudre),
-  objets simples posés (pain de pâte, bol de poudre, pièce crue, outils). ÉVITE ce qu'elle rate : mains,
-  visages, personnes, texte ou étiquette lisible, scènes chargées, objets complexes.
-- Décris chaque image comme une vraie photo prise au smartphone dans un atelier : cadrage (gros plan,
-  plan moyen), objectif (35 mm ou 50 mm), faible profondeur de champ, lumière naturelle d'une fenêtre,
-  et des imperfections réelles (poussière de terre, traces de doigts, établi en bois usé, léger
-  désordre flou à l'arrière-plan).
-- N'utilise jamais : hyperrealistic, 8K, 4K, studio, perfect, flawless, render, CGI, masterpiece.
+{_REGLES_IMAGES}
 
 Sujets déjà publiés, à ne pas répéter :
 {_derniers_sujets(hist)}
@@ -239,6 +242,53 @@ PHOTOS DE RÉFÉRENCE JOINTES : {len(references)} vraie(s) photo(s) du produit {
     if isinstance(prompts, str):
         prompts = [prompts]
     contenu["prompts_image"] = [p for p in prompts if p][:nb_images] or [contenu.get("sujet", "")]
+    return contenu
+
+
+def depuis_inspiration(cfg: dict, produits: list, theme: str, hist: list, nb_images: int = 1) -> dict:
+    """Post d'inspiration autour de la céramique claire, sans produit mis en avant."""
+    consigne_nb = (f"- Il faut {nb_images} images qui s'enchaînent comme les plans d'une courte vidéo : le même"
+                   " lieu, la même lumière, une petite progression, des cadrages variés." if nb_images > 1
+                   else "- Une seule image.")
+    consigne = f"""Prépare le post du jour : un post d'INSPIRATION, sans mettre en avant un produit précis.
+Thème : {theme}
+Univers : la céramique claire, celle que permettent nos matières : faïence qui cuit blanc, blanc crème
+ou très clair, pièces crues gris-brun clair avant cuisson, émaux doux et lumineux. Esthétique
+méditerranéenne, sobre et chaleureuse.
+
+Consignes pour le texte :
+- Ne vends aucun produit, ne cite aucun nom de produit ni aucun chiffre technique. Partage une idée,
+  une technique, une observation ou une inspiration utile aux céramistes.
+- Termine par une question ouverte ou une invitation douce à découvrir nos matières (sans les nommer).
+
+Consignes pour les images :
+{consigne_nb}
+- Pièces cuites : blanches, blanc crème ou très claires, mates ou émaillées dans des tons doux et clairs.
+  Pas de terre cuite orange ou rouge, pas de grès foncé, pas de couleurs vives.
+{_REGLES_IMAGES}
+
+Sujets déjà publiés, à ne pas répéter :
+{_derniers_sujets(hist)}
+
+Formules d'accroche possibles (choisis la plus adaptée au type de post) :
+{_formules_disponibles(hist)}
+
+Réponds avec ce JSON :
+{{
+  "sujet": "résumé du post en une phrase",
+  "prompts_image": ["{nb_images} description(s) EN ANGLAIS (60 mots maximum chacune) d'une photo prise au smartphone : sujet précis avec sa couleur exacte, matière et texture, lieu, cadrage, objectif, lumière naturelle, imperfections réelles, cadrage vertical. Pas de texte, pas de logo, pas de visage, pas de mains."],
+  "couleur_image": "contrainte de couleur EN ANGLAIS, courte : tons clairs de la céramique, plus les couleurs à exclure",
+  {_champs_texte(cfg)}
+}}"""
+    contenu = _appel(cfg["ia"], [
+        {"role": "system", "content": _systeme(cfg, produits)},
+        {"role": "user", "content": consigne},
+    ])
+    prompts = contenu.get("prompts_image") or [contenu.get("prompt_image", "")]
+    if isinstance(prompts, str):
+        prompts = [prompts]
+    contenu["prompts_image"] = [p for p in prompts if p][:nb_images] or [contenu.get("sujet", "")]
+    contenu["produit"] = None
     return contenu
 
 

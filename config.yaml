@@ -35,6 +35,20 @@ piliers:
   - inspiration : pièces réalisables avec nos matières
   - question à la communauté
 
+# Posts IA d'inspiration (céramique claire, sans produit) : une fois que chaque produit a eu son post IA,
+# l'agent alterne un post d'inspiration et un post sur le produit le moins publié.
+inspiration:
+  actif: true
+  themes:
+    - "pièces de table en faïence blanche (bols, assiettes, tasses)"
+    - "vases et objets de décoration aux lignes simples, blanc crème"
+    - "la beauté de la pièce crue : séchage, textures, traces de tournage"
+    - "émaux doux et lumineux sur faïence claire"
+    - "décors simples sur terre claire : engobe, gravure, sgraffite"
+    - "l'atelier en lumière naturelle : outils, étagères, pièces en attente de cuisson"
+    - "avant et après cuisson : la transformation de la couleur"
+    - "inspiration méditerranéenne : formes traditionnelles revisitées en blanc"
+
 hashtags_fixes: ["#ceramique", "#faience"]
 nb_hashtags: 5           # total, hashtags fixes compris : 3 à 5 spécialisés marchent mieux qu'une longue liste
 

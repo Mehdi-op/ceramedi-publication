@@ -107,13 +107,29 @@ def verifier_comptes() -> str:
     return "\n".join(lignes)
 
 
-def produit_le_moins_recent(produits: list, hist: list) -> dict:
-    def dernier_passage(p):
-        for i in range(len(hist) - 1, -1, -1):
-            if hist[i].get("produit") == p["nom"]:
-                return i
-        return -1
-    return min(produits, key=dernier_passage)
+def produit_le_moins_publie(produits: list, hist: list) -> dict:
+    """Le produit le moins publié (toutes publications confondues) ; à égalité, le moins récent."""
+    def cle(p):
+        nb = sum(1 for h in hist if h.get("produit") == p["nom"])
+        dernier = max((i for i, h in enumerate(hist) if h.get("produit") == p["nom"]), default=-1)
+        return nb, dernier
+    return min(produits, key=cle)
+
+
+def post_inspiration(cfg: dict, produits: list, hist: list) -> str | None:
+    """Thème d'inspiration si c'est son tour, sinon None (post produit).
+    Tant que chaque produit n'a pas eu son post IA, on ne fait que des posts produit ; ensuite on alterne."""
+    reglage = cfg.get("inspiration") or {}
+    themes = reglage.get("themes") or []
+    if not reglage.get("actif", True) or not themes:
+        return None
+    ia = [h for h in hist if h.get("source") == "ia"]
+    if not all(any(h.get("produit") == p["nom"] for h in ia) for p in produits):
+        return None
+    if ia[-1].get("genre") == "inspiration":
+        return None                                   # le dernier était une inspiration : retour aux produits
+    nb_insp = sum(1 for h in ia if h.get("genre") == "inspiration")
+    return themes[nb_insp % len(themes)]
 
 
 def main() -> int:
@@ -196,18 +212,24 @@ def main() -> int:
         produit_nom, pilier = contenu.get("produit"), genre
     else:
         source, genre, element, photos, videos, fichiers, consignes = "ia", "ia", None, [], [], [], {}
-        nb_ia = sum(1 for h in hist if h.get("source") == "ia")
+        nb_ia = sum(1 for h in hist if h.get("source") == "ia" and h.get("genre") != "inspiration")
         pilier = cfg["piliers"][nb_ia % len(cfg["piliers"])]
-        produit = produit_le_moins_recent(produits, hist)
-        produit_nom = produit["nom"]
+        theme = post_inspiration(cfg, produits, hist)
+        produit = None if theme else produit_le_moins_publie(produits, hist)
+        produit_nom = produit["nom"] if produit else None
         nb_images = max(1, min(int(cfg.get("nb_images_ia", 1)), 10))
-        print(f"Visuel IA : {pilier} / {produit_nom} ({nb_images} image(s))")
+        if theme:
+            genre, pilier = "inspiration", f"inspiration : {theme}"
+        print(f"Visuel IA : {pilier} / {produit_nom or 'sans produit'} ({nb_images} image(s))")
         # Image 1 : la vraie photo du produit tel qu'il est vendu (étiquette comprise), fond nettoyé.
-        photo_produit = produit.get("photo_produit")
+        photo_produit = (produit or {}).get("photo_produit")
         chemin_photo = Path(__file__).resolve().parent.parent / photo_produit if photo_produit else None
         avec_photo = bool(chemin_photo and chemin_photo.exists())
-        contenu = texte.depuis_ia(cfg, produits, produit, pilier, hist,
-                                  max(1, nb_images - 1) if avec_photo else nb_images, photo_en_tete=avec_photo)
+        if theme:
+            contenu = texte.depuis_inspiration(cfg, produits, theme, hist, nb_images)
+        else:
+            contenu = texte.depuis_ia(cfg, produits, produit, pilier, hist,
+                                      max(1, nb_images - 1) if avec_photo else nb_images, photo_en_tete=avec_photo)
         images = []
         if avec_photo:
             images.append(visuels.photo_produit(chemin_photo))
