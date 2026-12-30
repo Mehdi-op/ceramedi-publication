@@ -47,8 +47,8 @@ produits:
   - nom: SG Blanc
     categorie: pâte plastique
     description: Pâte faïence claire pour le tournage. Cuisson blanc crème.
-    couleur_apres_cuisson: blanc crème
-    visuel: "pastille ronde de pâte faïence très claire, humide, presque blanche"
+    couleur_apres_cuisson: "blanc crème (la pâte crue gris-brun s'éclaircit à la cuisson)"
+    visuel: "pain rectangulaire de 10 kg emballé dans un film plastique transparent ; pâte crue humide gris-brun moyen (taupe), nettement plus foncée qu'un beige clair"
     references: [references/SG_Blanc.jpg]
     infos:
       - "Plage de cuisson : 1000 – 1150 °C"
