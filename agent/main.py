@@ -218,8 +218,9 @@ def main() -> int:
                     img, fournisseur = visuels.image_depuis_photo(prompt, url_photo, cfg_images, fin), "kontext"
                 except Exception as e:
                     print(f"::warning title=Image depuis la photo indisponible::{str(e)[:500]} (repli sur l'image IA)")
-            if img is None:
-                img, fournisseur = visuels.generer_image_ia(prompt, contenu.get("couleur_image", ""), cfg.get("images"))
+            if img is None:     # image 1 : même consigne (produit emballé avec son étiquette)
+                img, fournisseur = visuels.generer_image_ia(prompt, contenu.get("couleur_image", ""), cfg.get("images"),
+                                                            etiquette=(i == 0 and bool(photo_produit)))
             images.append(visuels.effet_photo(img, float((cfg.get("images") or {}).get("retouche_photo", 1))))
             fournisseurs_image.append(fournisseur)
 

@@ -195,14 +195,18 @@ def image_depuis_photo(consigne: str, url_photo: str, cfg_images: dict, fin: str
     return img
 
 
-def generer_image_ia(prompt: str, style: str = "", cfg_images: dict | None = None) -> tuple[Image.Image, str]:
+def generer_image_ia(prompt: str, style: str = "", cfg_images: dict | None = None,
+                     etiquette: bool = False) -> tuple[Image.Image, str]:
     """Image réaliste : essaie les fournisseurs gratuits dans l'ordre de config.yaml.
+    etiquette=True : produit tel qu'il est vendu, l'étiquette de l'emballage est montrée.
     Renvoie (image, nom du fournisseur)."""
     cfg_images = cfg_images or {}
+    texte = (" The product keeps its packaging label as described; no other text, no logo, no watermark."
+             if etiquette else " No text, no logo, no watermark.")
     prompt = (f"Candid smartphone photo taken in a real ceramics workshop, vertical 9:16. {prompt}"
               + (f" Colors: {style}." if style else "")
               + " Natural window light, true-to-life colors, realistic textures, slight everyday imperfections,"
-                " unedited look. No text, no logo, no watermark, no people, no faces, no hands.")
+                " unedited look." + texte + " No people, no faces, no hands.")
     erreurs = []
     for nom in cfg_images.get("fournisseurs") or list(FOURNISSEURS):
         try:

@@ -220,7 +220,10 @@ PHOTOS DE RÉFÉRENCE JOINTES : {len(references)} vraie(s) photo(s) du produit {
 - La PREMIÈRE description de « prompts_image » sera appliquée par un modèle d'édition directement sur
   la photo du produit tel qu'il est vendu : écris-la comme une consigne de mise en scène de CE produit
   (« Place this exact ... on ... »), dans un atelier aux murs clairs, sans rien changer au produit,
-  étiquette comprise."""
+  étiquette comprise. Elle doit AUSSI se suffire à elle-même si la photo n'est pas disponible : décris
+  le produit en entier (forme, emballage, couleur exacte de la matière, étiquette blanche imprimée
+  sur la face avant), par exemple « Place this exact 10 kg rectangular block of medium greyish taupe
+  clay, wrapped in clear plastic film with a white printed label on the front, on ... »."""
         for r in references[:3]:
             contenu_message.append({"type": "image_url", "image_url": {"url": _data_uri(Image.open(r).convert("RGB"))}})
         print(f"Photos de référence envoyées à l'IA : {', '.join(r.name for r in references[:3])}")
