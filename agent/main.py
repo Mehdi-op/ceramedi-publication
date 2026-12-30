@@ -108,11 +108,15 @@ def verifier_comptes() -> str:
 
 
 def produit_le_moins_publie(produits: list, hist: list) -> dict:
-    """Le produit le moins publié (toutes publications confondues) ; à égalité, le moins récent."""
+    """Un produit jamais publié (nouveau dans produits.yaml) passe en premier. Sinon, le moins publié
+    depuis qu'il est arrivé dans le fil (publications rapportées au nombre de posts depuis sa première
+    apparition), pour qu'un nouveau venu ne soit pas choisi à chaque fois en rattrapant les anciens ;
+    à égalité, le moins récent."""
     def cle(p):
-        nb = sum(1 for h in hist if h.get("produit") == p["nom"])
-        dernier = max((i for i, h in enumerate(hist) if h.get("produit") == p["nom"]), default=-1)
-        return nb, dernier
+        indices = [i for i, h in enumerate(hist) if h.get("produit") == p["nom"]]
+        if not indices:
+            return 0, 0.0, -1
+        return 1, len(indices) / (len(hist) - indices[0]), indices[-1]
     return min(produits, key=cle)
 
 
