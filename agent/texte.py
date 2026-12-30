@@ -144,9 +144,11 @@ def _champs_texte(cfg: dict) -> str:
 
 def depuis_ia(cfg: dict, produits: list, produit: dict, pilier: str, hist: list, nb_images: int = 1) -> dict:
     if nb_images > 1:
-        consigne_nb = f"""- Il faut {nb_images} images qui s'enchaînent dans une vidéo : {nb_images} plans différents
-  du même sujet (par exemple gros plan sur la matière, outil posé à côté de la matière, pièce crue
-  qui sèche, pièce finie), cohérents entre eux (même lieu, même lumière)."""
+        consigne_nb = f"""- Il faut {nb_images} images qui s'enchaînent comme les plans d'une courte vidéo tournée dans
+  le même atelier : {nb_images} plans différents du même sujet, qui racontent une petite progression
+  (par exemple vue d'ensemble de l'établi, gros plan sur la matière, détail de texture très rapproché,
+  outil posé à côté, pièce crue qui sèche, pièce finie). Varie les cadrages (plan moyen, gros plan,
+  très gros plan) mais garde le même lieu, la même lumière et les mêmes couleurs."""
     else:
         consigne_nb = "- Une seule image."
     consigne = f"""Prépare le post du jour.

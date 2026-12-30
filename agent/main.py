@@ -258,8 +258,8 @@ def main() -> int:
             musique = None         # pour l'historique : c'est le son d'origine qui est utilisé
     elif videos:
         montage.montage(videos, {}, video, musique, cfg_video)   # vidéos enchaînées, musique sur l'ensemble
-    else:
-        visuels.creer_video(images_tk, video, musique, cfg_video)
+    else:   # images IA : vidéo animée (mouvements de caméra variés) ; vraies photos : diaporama posé
+        visuels.creer_video(images_tk, video, musique, cfg_video, dynamique=(source == "ia"))
     if videos and images_tk:
         diaporama = sortie_videos / f"{aujourdhui}_photos.mp4"
         visuels.creer_video(images_tk, diaporama, musique_photos, cfg_video)

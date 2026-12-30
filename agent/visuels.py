@@ -209,13 +209,42 @@ def choisir_musique(dossier: Path, deja_utilisees: list) -> Path | None:
     return random.choice(candidates)
 
 
-def creer_video(images: list, sortie: Path, musique: Path | None = None, cfg_video: dict | None = None) -> Path:
-    """Vidéo 9:16 : une image (zoom lent) ou un diaporama avec fondus enchaînés, avec musique ou piste muette."""
+# Mouvements de caméra pour les vidéos animées à partir d'images IA : chaque plan en reçoit un différent.
+MOUVEMENTS = ["zoom_avant", "travelling_droite", "zoom_arriere", "montee", "travelling_gauche", "descente"]
+TRANSITIONS = ["smoothleft", "fade", "slideup", "circleopen", "smoothright", "dissolve", "smoothup"]
+
+
+def _mouvement(nom: str, n_images: int) -> tuple[str, str, str]:
+    """(zoom, x, y) pour zoompan, avec un démarrage et un arrêt doux (courbe en cosinus)."""
+    p = f"(0.5-0.5*cos(PI*min(on/{n_images},1)))"   # 0 -> 1, accéléré puis ralenti
+    cx, cy = "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)"
+    if nom == "zoom_avant":
+        return f"1.0+0.18*{p}", cx, cy
+    if nom == "zoom_arriere":
+        return f"1.18-0.18*{p}", cx, cy
+    if nom == "travelling_droite":
+        return "1.15", f"(iw-iw/zoom)*{p}", cy
+    if nom == "travelling_gauche":
+        return "1.15", f"(iw-iw/zoom)*(1-{p})", cy
+    if nom == "montee":
+        return "1.15", cx, f"(ih-ih/zoom)*(1-{p})"
+    return "1.15", cx, f"(ih-ih/zoom)*{p}"          # descente
+
+
+def creer_video(images: list, sortie: Path, musique: Path | None = None, cfg_video: dict | None = None,
+                dynamique: bool = False) -> Path:
+    """Vidéo 9:16 : une image (zoom lent) ou un diaporama avec fondus enchaînés, avec musique ou piste muette.
+    dynamique : vidéo animée à partir d'images IA : plans plus courts, mouvement de caméra différent
+    à chaque plan (zoom, travelling, montée...) et transitions variées."""
     cfg_video = cfg_video or {}
     fps = 30
     n = len(images)
     transition = float(cfg_video.get("transition", 0.6)) if n > 1 else 0.0
     duree_img = float(cfg_video.get("duree_image_seule", 8)) if n == 1 else float(cfg_video.get("duree_par_image", 5))
+    if dynamique and n > 1:
+        duree_img = float(cfg_video.get("duree_plan_ia", 4))
+        transition = float(cfg_video.get("transition_ia", 0.7))
+    premier = random.randrange(len(MOUVEMENTS))
     # Chaque image occupe exactement duree_img secondes : le fondu vers l'image suivante
     # se fait pendant les premières secondes de celle-ci. Total = n x duree_img.
     total = n * duree_img
@@ -232,18 +261,20 @@ def creer_video(images: list, sortie: Path, musique: Path | None = None, cfg_vid
     filtres = []
     vitesse = 0.15 / images_par_plan  # 15 % de zoom sur la durée du plan
     for i in range(n):
-        if i % 2 == 0:   # zoom avant
-            z = f"min(1+{vitesse:.6f}*on,1.15)"
-        else:            # zoom arrière
-            z = f"max(1.15-{vitesse:.6f}*on,1)"
+        if dynamique:
+            z, x, y = _mouvement(MOUVEMENTS[(premier + i) % len(MOUVEMENTS)], images_par_plan)
+        else:
+            z = f"min(1+{vitesse:.6f}*on,1.15)" if i % 2 == 0 else f"max(1.15-{vitesse:.6f}*on,1)"
+            x, y = "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)"
         filtres.append(
             f"[{i}:v]scale=2160:3840,zoompan=z='{z}':d={images_par_plan}:"
-            f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps={fps},"
+            f"x='{x}':y='{y}':s=1080x1920:fps={fps},"
             f"setsar=1,format=yuv420p[v{i}]")
     precedent = "v0"
     for i in range(1, n):
         decalage = i * duree_img
-        filtres.append(f"[{precedent}][v{i}]xfade=transition=fade:duration={transition}:offset={decalage:.3f}[x{i}]")
+        effet = TRANSITIONS[(premier + i) % len(TRANSITIONS)] if dynamique else "fade"
+        filtres.append(f"[{precedent}][v{i}]xfade=transition={effet}:duration={transition}:offset={decalage:.3f}[x{i}]")
         precedent = f"x{i}"
 
     a = n  # index de l'entrée audio

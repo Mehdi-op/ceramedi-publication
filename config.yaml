@@ -58,12 +58,14 @@ images:
 # Nombre d'images IA par post (1 à 10). Au-delà de 1 : diaporama sur TikTok,
 # carrousel sur Instagram. Pour les vraies photos et vidéos, un DOSSIER dans
 # photos/a_publier/ fait la même chose.
-nb_images_ia: 3
+nb_images_ia: 5
 
 video:
   duree_image_seule: 10    # secondes, quand il n'y a qu'une image
   duree_par_image: 10      # secondes par image dans un diaporama (3 images = 30 s)
   transition: 0.6          # fondu enchaîné, pris sur la durée de l'image suivante
+  duree_plan_ia: 4         # vidéos animées à partir d'images IA : secondes par plan (5 plans = 20 s)
+  transition_ia: 0.7       # transitions variées entre ces plans (glissé, fondu, ouverture...)
   volume_musique: 0.8      # 1 = volume d'origine du morceau
   texte_ecran: true        # accroche affichée en gros au début de chaque vidéo
   duree_texte_ecran: 5     # secondes
