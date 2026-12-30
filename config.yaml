@@ -80,8 +80,8 @@ video:
                            # ou « musique: nom-du-morceau.mp3 »
   duree_max_video: 90      # secondes : les vidéos plus longues sont coupées (Story : 59 s max)
 
-# Phrase ajoutée à la légende quand le visuel est généré par IA.
-mention_ia: "Visuel d'illustration généré par IA."
+# Phrase ajoutée à la légende quand le visuel est généré par IA (vide : aucune mention).
+mention_ia: ""
 
 ia:
   # Google Gemini (gratuit). Essayés dans l'ordre : si le premier est indisponible, le suivant.

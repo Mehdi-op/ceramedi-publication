@@ -144,7 +144,9 @@ def _pollinations(prompt: str, cfg_images: dict) -> Image.Image:
             r = http("GET", url, params=params, headers=headers, timeout=180)
             if not r.headers.get("Content-Type", "").startswith("image/"):
                 raise ErreurAPI("pas d'image renvoyée")
-            return Image.open(io.BytesIO(r.content)).convert("RGB")
+            img = Image.open(io.BytesIO(r.content)).convert("RGB")
+            # l'accès public ajoute le logo Pollinations en bas de l'image : on retire cette bande
+            return img.crop((0, 0, img.width, round(img.height * 0.92)))
         except ErreurAPI as e:
             derniere = e
             print(f"Pollinations, essai {essai + 1} raté : {e}")

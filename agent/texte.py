@@ -186,6 +186,10 @@ Consignes pour les images :
 - Matière crue : respecte exactement l'aspect de la matière crue ci-dessus.
 - {_mise_en_oeuvre(produit)}
 - Pièce cuite (objet fini) : sa couleur est EXACTEMENT la couleur après cuisson ci-dessus.
+- MÊME PIÈCE d'une image à l'autre : quand une pièce revient (crue puis cuite par exemple), décris-la
+  avec EXACTEMENT les mêmes mots pour sa forme et sa taille réelle en centimètres (ex. « a small
+  round bowl about 12 cm wide and 6 cm tall »), le même support, le même angle et la même distance
+  de prise de vue. Seules la couleur et la surface changent après cuisson.
   Aucune autre couleur de terre (pas de terre cuite orange ou rouge, sauf si c'est la couleur indiquée).
 - Scènes simples et crédibles, un seul sujet principal par image.
 - RÉALISME : privilégie ce que l'IA réussit : gros plans de matière (texture de la pâte, poudre),
