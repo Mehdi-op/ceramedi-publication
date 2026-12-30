@@ -23,6 +23,11 @@ on:
         type: choice
         options: [test, publier]
         default: test
+      contenu:
+        description: "Post du jour : auto = vraies photos s'il en reste, sinon IA ; ia = forcer des images IA (essai)"
+        type: choice
+        options: [auto, ia]
+        default: auto
       reseaux:
         description: "En mode publier : où publier (instagram-post = seulement le post du fil, sans Story)"
         type: choice
@@ -60,6 +65,7 @@ jobs:
           TEST: ${{ inputs.mode == 'test' && '1' || '0' }}
           FORCE: ${{ inputs.mode == 'publier' && '1' || '0' }}
           RESEAUX: ${{ inputs.reseaux || 'tous' }}
+          CONTENU: ${{ inputs.contenu || 'auto' }}
           FICHIER_SECRETS: ${{ runner.temp }}/secrets.env
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}

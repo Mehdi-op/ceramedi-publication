@@ -147,7 +147,10 @@ def main() -> int:
         return 1
 
     # 1. Contenu : vraies photos/vidéos s'il en reste, sinon visuels IA réalistes
-    suivant = None if en_attente else prochaines_photos()
+    forcer_ia = os.environ.get("CONTENU") == "ia" and (test or force)   # essai : images IA même s'il reste des photos
+    if forcer_ia:
+        print("::notice title=Contenu forcé::images IA (les photos de a_publier/ ne sont pas utilisées)")
+    suivant = None if (en_attente or forcer_ia) else prochaines_photos()
     fournisseurs_image = []
     cfg_video = cfg.get("video") or {}
     if en_attente:
