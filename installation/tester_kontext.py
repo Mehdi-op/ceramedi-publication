@@ -39,9 +39,9 @@ _PATE = {
 }
 _POUDRE = {
     "sac": ("Place this exact closed powder bag on the floor of a real ceramics workshop, next to a workbench.",
-            visuels.KONTEXT_FIN),
+            visuels.kontext_sac(visuels.KONTEXT_FIN)),
     "poudre": ("Show the bag open with a small heap of this dry ceramic powder in a bowl in front of it,"
-               " on a wooden workbench, close-up.", visuels.KONTEXT_MATIERE.replace("raw clay colour and damp texture",
+               " on a wooden workbench, close-up.", visuels.kontext_sac(visuels.KONTEXT_MATIERE).replace("raw clay colour and damp texture",
                                                                                      "powder colour and fine texture")),
     "barbotine": ("Replace the bag with a bucket of smooth liquid casting slip made from this powder, a whisk"
                   " resting on the rim, on the workbench.", visuels.KONTEXT_MATIERE.replace("raw clay colour and damp texture",

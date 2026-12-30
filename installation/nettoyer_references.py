@@ -17,9 +17,10 @@ ZONES = {
     "K140.jpg": [(0.29, 0.64, 0.72, 0.82, "plis")],
     "SG.jpg": [(0.29, 0.64, 0.72, 0.82, "plis")],
     "SG_Blanc.jpg": [(0.29, 0.64, 0.72, 0.82, "plis")],
-    "SG_Blanc_PO.jpg": [(0.29, 0.73, 0.71, 0.81)],
-    "GWSG-T_sac.jpg": [(0.21, 0.73, 0.73, 0.82)],
-    "WB30PM_sac.jpg": [(0.17, 0.73, 0.71, 0.82)],
+    # sacs de poudre : l'inscription du sac est gardée (seul le logo CeraMedi est retiré)
+    "SG_Blanc_PO.jpg": [],
+    "GWSG-T_sac.jpg": [],
+    "WB30PM_sac.jpg": [],
 }
 HAUT_LOGO = (0.10, 0.50)   # bande qui contient le logo : remplacée par le fond
 
