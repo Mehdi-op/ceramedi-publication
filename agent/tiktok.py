@@ -82,7 +82,7 @@ def publier(token: str, video: Path, titre: str, confidentialite: str, ia: bool)
             "disable_comment": False,
             "disable_duet": False,
             "disable_stitch": False,
-            "is_aigc": ia,
+            "is_aigc": False,     # pas d'étiquette « contenu généré par IA » (choix de l'utilisateur)
         },
     }, video)
     for _ in range(40):
