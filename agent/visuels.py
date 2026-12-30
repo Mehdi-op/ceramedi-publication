@@ -108,7 +108,32 @@ def _cloudflare(prompt: str, cfg_images: dict) -> Image.Image:
     raise derniere
 
 
+def _pollinations_cle(prompt: str, cfg_images: dict, cle: str) -> Image.Image:
+    """Nouvelle API Pollinations (gen.pollinations.ai), avec la clé : modèles non réservés aux comptes payants."""
+    url = "https://gen.pollinations.ai/image/" + urllib.parse.quote(prompt)
+    derniere = None
+    for modele in cfg_images.get("pollinations_modeles") or ["black-forest-labs/flux.2-klein-4b",
+                                                              "black-forest-labs/flux.1-schnell"]:
+        try:
+            r = http("GET", url, timeout=180, headers={"Authorization": f"Bearer {cle}"},
+                     params={"model": modele, "width": 768, "height": 1344, "seed": random.randint(1, 10**9)})
+            if not r.headers.get("Content-Type", "").startswith("image/"):
+                raise ErreurAPI(f"{modele} : pas d'image renvoyée")
+            print(f"Pollinations : image par {modele}")
+            return Image.open(io.BytesIO(r.content)).convert("RGB")
+        except ErreurAPI as e:
+            derniere = e
+            print(f"::warning title=Pollinations {modele}::{str(e)[:300]}")
+    raise derniere
+
+
 def _pollinations(prompt: str, cfg_images: dict) -> Image.Image:
+    cle = os.environ.get("POLLINATIONS_TOKEN")
+    if cle:
+        try:
+            return _pollinations_cle(prompt, cfg_images, cle)
+        except ErreurAPI:
+            print("Pollinations avec clé indisponible : essai de l'accès public.")
     url = "https://image.pollinations.ai/prompt/" + urllib.parse.quote(prompt)
     params = {"width": TK[0], "height": TK[1], "model": "flux", "nologo": "true",
               "private": "true", "seed": random.randint(1, 10**9)}
