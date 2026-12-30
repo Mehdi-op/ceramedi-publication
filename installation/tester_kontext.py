@@ -37,30 +37,34 @@ _PATE = {
                 " rings, standing on a wooden bat on the workbench.", visuels.KONTEXT_MATIERE),
     "cuit": ("Replace the block with a finished thrown vase made from this clay, standing on a wooden shelf.", None),
 }
-_POUDRE = {
+_COULEUR_POUDRE = "colour of the powder in the photo"
+_POUDRE = {   # (consigne, contrainte, photo : "produit" = sac, "matiere" = poudre seule)
     "sac": ("Place this exact closed powder bag on the floor of a real ceramics workshop, next to a workbench.",
-            visuels.kontext_sac(visuels.KONTEXT_FIN)),
-    "poudre": ("Show the bag open with a small heap of this dry ceramic powder in a bowl in front of it,"
-               " on a wooden workbench, close-up.", visuels.kontext_sac(visuels.KONTEXT_MATIERE).replace("raw clay colour and damp texture",
-                                                                                     "powder colour and fine texture")),
-    "barbotine": ("Replace the bag with a bucket of smooth liquid casting slip made from this powder, a whisk"
-                  " resting on the rim, on the workbench.", visuels.KONTEXT_MATIERE.replace("raw clay colour and damp texture",
-                                                                                        "colour of the powder, as a liquid slip")),
-    "coulage": ("Replace the bag with liquid slip made from this powder being poured from a jug into a white plaster"
-                " mould on the workbench, close-up.", visuels.KONTEXT_MATIERE.replace("raw clay colour and damp texture",
-                                                                                   "colour of the powder, as a liquid slip")),
-    "demoulage": ("Replace the bag with an open two-part white plaster mould and a freshly cast unfired vase made"
-                  " from this powder standing next to it, on the workbench.", visuels.KONTEXT_MATIERE.replace(
-                      "raw clay colour and damp texture", "colour of the powder for the unfired piece")),
-    "cuit": ("Replace the bag with a finished slip-cast vase made from this powder, standing on a wooden shelf.", None),
+            visuels.kontext_sac(visuels.KONTEXT_FIN), "produit"),
+    "poudre": ("Place this exact heap of dry ceramic powder in its dish on a worn wooden workbench in a ceramics"
+               " workshop, close-up.", visuels.KONTEXT_FIN, "matiere"),
+    "barbotine": ("Replace the powder with a bucket of smooth liquid casting slip made from it, a whisk resting on"
+                  " the rim, on the workbench.", visuels.KONTEXT_MATIERE.replace(
+                      "raw clay colour and damp texture", _COULEUR_POUDRE + ", as a liquid slip"), "matiere"),
+    "coulage": ("Replace the powder with liquid slip made from it being poured from a jug into a white plaster"
+                " mould on the workbench, close-up.", visuels.KONTEXT_MATIERE.replace(
+                    "raw clay colour and damp texture", _COULEUR_POUDRE + ", as a liquid slip"), "matiere"),
+    "demoulage": ("Replace the powder with an open two-part white plaster mould and a freshly cast unfired vase"
+                  " standing next to it, on the workbench.", visuels.KONTEXT_MATIERE.replace(
+                      "raw clay colour and damp texture", _COULEUR_POUDRE + " for the unfired piece"), "matiere"),
+    "cuit": ("Replace the powder with a finished slip-cast vase made from it, standing on a wooden shelf.",
+             None, "matiere"),
 }
 
 
 def scenes(produit: dict) -> dict:
+    """{nom: (consigne, contrainte, photo)} selon le façonnage du produit."""
     cuisson = str(produit.get("couleur_apres_cuisson", "blanc")).split("(")[0].strip().strip('"')
     couleur = os.environ.get("CUISSON") or COULEURS_EN.get(cuisson, cuisson)
-    base = _POUDRE if "poudre" in str(produit.get("categorie", "")).lower() else _PATE
-    return {k: (p, f or visuels.kontext_cuit(couleur)) for k, (p, f) in base.items()}
+    if "poudre" in str(produit.get("categorie", "")).lower():
+        photos = {"produit": produit["photo_produit"], "matiere": produit.get("photo_matiere") or produit["photo_produit"]}
+        return {k: (p, f or visuels.kontext_cuit(couleur), photos[ph]) for k, (p, f, ph) in _POUDRE.items()}
+    return {k: (p, f or visuels.kontext_cuit(couleur), produit["photo_produit"]) for k, (p, f) in _PATE.items()}
 
 
 def generer(prompt: str, fin: str, url_ref: str) -> tuple[Image.Image, float, str]:
@@ -86,16 +90,17 @@ def main() -> int:
     racine = Path(__file__).resolve().parent.parent
     catalogue = yaml.safe_load((racine / "produits.yaml").read_text(encoding="utf-8"))["produits"]
     produit = next(p for p in catalogue if p["nom"] == NOM_PRODUIT)
-    URL_REF = f"https://raw.githubusercontent.com/{DEPOT}/{SHA}/{produit['photo_produit']}"
+    url = lambda chemin: f"https://raw.githubusercontent.com/{DEPOT}/{SHA}/{chemin}"
+    URL_REF = url(produit["photo_produit"])
     SCENES = scenes(produit)
     SORTIE.mkdir(exist_ok=True)
     print(f"Photo de référence : {URL_REF}\nModèle : {MODELE}")
     ref = Image.open(io.BytesIO(requests.get(URL_REF, timeout=60).content)).convert("RGB")
     ref.save(SORTIE / "0_reference.jpg", quality=92)
     resultats = [("référence", ref, None)]
-    for nom, (prompt, fin) in SCENES.items():
+    for nom, (prompt, fin, photo) in SCENES.items():
         try:
-            img, duree, param = generer(prompt, fin, URL_REF)
+            img, duree, param = generer(prompt, fin, url(photo))
             img.save(SORTIE / f"{nom}.jpg", quality=92)
             resultats.append((f"{nom} · {duree:.0f} s", img, param))
             print(f"OK {nom} : {img.width}x{img.height} en {duree:.1f} s (paramètre « {param} »)")

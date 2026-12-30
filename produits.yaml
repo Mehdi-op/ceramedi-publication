@@ -12,6 +12,8 @@
 # - photo_produit  la même photo nettoyée (sans logo ni étiquette, references/propres/, faite par
 #                  installation/nettoyer_references.py) : la 1re image des posts IA est construite
 #                  à partir d'elle (modèle Kontext), pour montrer le produit tel qu'il est vendu.
+# - photo_matiere  (poudres) photo nettoyée de la poudre seule : sert aux scènes de matière
+#                  (poudre, barbotine, coulage, démoulage), pour en garder la vraie couleur.
 #
 # Source : fiches produits de ceramedi.com/fr (relevées le 25/12/2026).
 
@@ -71,9 +73,10 @@ produits:
     categorie: poudre pour coulage
     description: Pâte faïence claire en poudre, pour coulage. Cuisson blanc crème.
     couleur_apres_cuisson: blanc crème
-    visuel: "poudre céramique beige très clair dans un grand sac ouvert, une coupelle de poudre à côté"
+    visuel: "poudre céramique gris clair légèrement verdâtre (gris sauge), en grumeaux tendres, dans un grand sac ouvert, une coupelle de poudre à côté"
     references: [references/GWSG-T_poudre.jpg, references/GWSG-T_sac.jpg]
     photo_produit: references/propres/GWSG-T_sac.jpg
+    photo_matiere: references/propres/GWSG-T_poudre.jpg
     infos:
       - "Plage de cuisson : 1000 – 1150 °C"
       - "Retrait au séchage : 3,3 %"
@@ -87,9 +90,10 @@ produits:
     categorie: poudre pour coulage
     description: Pâte faïence très claire en poudre, pour coulage. Cuisson blanche.
     couleur_apres_cuisson: blanc
-    visuel: "poudre céramique blanche très fine, barbotine blanche versée dans un moule en plâtre"
+    visuel: "poudre céramique fine gris-beige clair, légèrement chaude (grège), barbotine de la même teinte versée dans un moule en plâtre"
     references: [references/WB30PM_poudre.jpg, references/WB30PM_sac.jpg]
     photo_produit: references/propres/WB30PM_sac.jpg
+    photo_matiere: references/propres/WB30PM_poudre.jpg
     infos:
       - "Plage de cuisson : 1000 – 1150 °C"
       - "Retrait au séchage : 3,2 %"

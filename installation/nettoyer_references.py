@@ -21,6 +21,9 @@ ZONES = {
     "SG_Blanc_PO.jpg": [],
     "GWSG-T_sac.jpg": [],
     "WB30PM_sac.jpg": [],
+    # poudres en coupelle : seul le logo est retiré
+    "GWSG-T_poudre.jpg": [],
+    "WB30PM_poudre.jpg": [],
 }
 HAUT_LOGO = (0.10, 0.50)   # bande qui contient le logo : remplacée par le fond
 
