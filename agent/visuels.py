@@ -137,9 +137,7 @@ def _pollinations(prompt: str, cfg_images: dict) -> Image.Image:
     url = "https://image.pollinations.ai/prompt/" + urllib.parse.quote(prompt)
     params = {"width": TK[0], "height": TK[1], "model": "flux", "nologo": "true",
               "private": "true", "seed": random.randint(1, 10**9)}
-    headers = {}
-    if os.environ.get("POLLINATIONS_TOKEN"):
-        headers["Authorization"] = f"Bearer {os.environ['POLLINATIONS_TOKEN']}"
+    headers = {}      # accès public : sans la clé, pour ne pas dépendre du solde du compte
     derniere = None
     for essai in range(3):
         try:
