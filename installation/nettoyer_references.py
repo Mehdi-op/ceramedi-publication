@@ -1,8 +1,7 @@
-"""Prépare les photos de référence pour le modèle d'édition d'image (Kontext).
+"""Prépare les vraies photos des produits utilisées en 1re image des posts IA.
 
 Retire le logo CeraMedi (moitié haute). Les étiquettes et inscriptions des emballages sont gardées ;
-une zone peut être effacée si besoin (voir ZONES). Résultat dans references/propres/ (à pousser sur GitHub : l'IA lit la photo par
-son adresse publique).
+une zone peut être effacée si besoin (voir ZONES). Résultat dans references/propres/ (à pousser sur GitHub).
 
 Usage : python installation/nettoyer_references.py
 Zones en fractions de l'image (x0, y0, x1, y1). Pour une nouvelle photo, ajoutez une ligne à ZONES.
@@ -23,9 +22,6 @@ ZONES = {
     "SG_Blanc_PO.jpg": [],
     "GWSG-T_sac.jpg": [],
     "WB30PM_sac.jpg": [],
-    # poudres en coupelle : seul le logo est retiré
-    "GWSG-T_poudre.jpg": [],
-    "WB30PM_poudre.jpg": [],
 }
 HAUT_LOGO = (0.10, 0.50)   # bande qui contient le logo : remplacée par le fond
 

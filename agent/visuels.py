@@ -155,44 +155,6 @@ def _pollinations(prompt: str, cfg_images: dict) -> Image.Image:
 FOURNISSEURS = {"gemini": _gemini, "cloudflare": _cloudflare, "pollinations": _pollinations}
 
 
-_DECOR = (" Light plaster or white walls, wooden workbench; all other pottery in the scene is unglazed white or"
-          " cream. Remove any logo, label or readable text. Candid smartphone photo, natural window light,"
-          " realistic, vertical framing. No people, no hands.")
-_GARDER_TEXTE = (" Keep the label and the text printed on the packaging exactly as they are; no other text"
-                 " or logo.")
-# Contrainte selon la scène : produit tel qu'il est vendu, matière crue transformée, pièce cuite.
-KONTEXT_FIN = " Keep the product exactly as in the photo: same colour, texture, shape and packaging." + _DECOR
-KONTEXT_MATIERE = (" The shape may change as described, but keep exactly the same raw clay colour and damp texture"
-                   " as in the photo." + _DECOR)
-
-
-def kontext_etiquette(fin: str) -> str:
-    """Produit tel qu'il est vendu : l'étiquette ou l'inscription de l'emballage est conservée telle quelle."""
-    return fin.replace(" Remove any logo, label or readable text.", _GARDER_TEXTE)
-
-
-def kontext_cuit(couleur: str) -> str:
-    return (f" This is the same clay after kiln firing: the fired ceramic is {couleur}, matte and unglazed,"
-            " much lighter than the raw clay in the photo; no packaging." + _DECOR)
-
-
-def image_depuis_photo(consigne: str, url_photo: str, cfg_images: dict, fin: str = KONTEXT_FIN) -> Image.Image:
-    """Met en scène la vraie photo du produit (modèle d'édition Kontext via Pollinations, clé requise)."""
-    cle = os.environ.get("POLLINATIONS_TOKEN")
-    if not cle:
-        raise ErreurAPI("POLLINATIONS_TOKEN absent")
-    modele = (cfg_images.get("kontext") or {}).get("modele", "black-forest-labs/flux.1-kontext-pro")
-    url = "https://gen.pollinations.ai/image/" + urllib.parse.quote(consigne + fin)
-    r = http("GET", url, timeout=240, headers={"Authorization": f"Bearer {cle}"},
-             params={"model": modele, "image": url_photo, "width": 768, "height": 1344,
-                     "seed": random.randint(1, 10**9)})
-    if not r.headers.get("Content-Type", "").startswith("image/"):
-        raise ErreurAPI("Kontext : pas d'image renvoyée")
-    img = Image.open(io.BytesIO(r.content)).convert("RGB")
-    print(f"Image construite à partir de la photo du produit ({modele}, {img.width}x{img.height})")
-    return img
-
-
 def generer_image_ia(prompt: str, style: str = "", cfg_images: dict | None = None,
                      etiquette: bool = False) -> tuple[Image.Image, str]:
     """Image réaliste : essaie les fournisseurs gratuits dans l'ordre de config.yaml.
