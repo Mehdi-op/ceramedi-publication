@@ -18,14 +18,12 @@ import visuels  # noqa: E402
 CLE = os.environ.get("POLLINATIONS_TOKEN", "")
 DEPOT = os.environ.get("GITHUB_REPOSITORY", "Mehdi-op/ceramedi-publication")
 SHA = os.environ.get("GITHUB_SHA", "main")
-REFERENCE = os.environ.get("REFERENCE", "references/K140.jpg")
+REFERENCE = os.environ.get("REFERENCE") or "references/propres/K140.jpg"
 URL_REF = f"https://raw.githubusercontent.com/{DEPOT}/{SHA}/{REFERENCE}"
 MODELE = os.environ.get("MODELE", "black-forest-labs/flux.1-kontext-pro")
 SORTIE = Path("kontext")
 
-FIN = (" Keep exactly the same clay colour (medium greyish taupe), texture and 10 kg rectangular block shape as in"
-       " the reference photo. Remove the logo and any readable text. Candid smartphone photo, natural window"
-       " light, realistic, vertical framing. No people, no hands.")
+FIN = visuels.KONTEXT_FIN
 SCENES = {
     "etabli": "Place this exact wrapped clay block on a worn wooden workbench in a real ceramics workshop, "
               "shelves of drying pots blurred in the background." + FIN,
@@ -40,7 +38,7 @@ def generer(prompt: str) -> tuple[Image.Image, float, str]:
     url = "https://gen.pollinations.ai/image/" + urllib.parse.quote(prompt)
     derniere = ""
     # Le nom du paramètre de l'image d'entrée n'est pas documenté de façon certaine : on essaie les variantes.
-    for nom_param in ("image", "image_url", "reference"):
+    for nom_param in ("image",):
         debut = time.time()
         r = requests.get(url, timeout=240, headers={"Authorization": f"Bearer {CLE}"},
                          params={"model": MODELE, nom_param: URL_REF, "width": 768, "height": 1344})

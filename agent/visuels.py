@@ -157,6 +157,29 @@ def _pollinations(prompt: str, cfg_images: dict) -> Image.Image:
 FOURNISSEURS = {"gemini": _gemini, "cloudflare": _cloudflare, "pollinations": _pollinations}
 
 
+KONTEXT_FIN = (" Keep the product exactly as in the photo: same colour, texture, shape and packaging."
+               " Remove any logo, label or readable text. Light plaster or white walls, wooden workbench;"
+               " no bricks, no orange terracotta. Candid smartphone photo, natural window light, realistic,"
+               " vertical framing. No people, no hands.")
+
+
+def image_depuis_photo(consigne: str, url_photo: str, cfg_images: dict) -> Image.Image:
+    """Met en scène la vraie photo du produit (modèle d'édition Kontext via Pollinations, clé requise)."""
+    cle = os.environ.get("POLLINATIONS_TOKEN")
+    if not cle:
+        raise ErreurAPI("POLLINATIONS_TOKEN absent")
+    modele = (cfg_images.get("kontext") or {}).get("modele", "black-forest-labs/flux.1-kontext-pro")
+    url = "https://gen.pollinations.ai/image/" + urllib.parse.quote(consigne + KONTEXT_FIN)
+    r = http("GET", url, timeout=240, headers={"Authorization": f"Bearer {cle}"},
+             params={"model": modele, "image": url_photo, "width": 768, "height": 1344,
+                     "seed": random.randint(1, 10**9)})
+    if not r.headers.get("Content-Type", "").startswith("image/"):
+        raise ErreurAPI("Kontext : pas d'image renvoyée")
+    img = Image.open(io.BytesIO(r.content)).convert("RGB")
+    print(f"Image construite à partir de la photo du produit ({modele}, {img.width}x{img.height})")
+    return img
+
+
 def generer_image_ia(prompt: str, style: str = "", cfg_images: dict | None = None) -> tuple[Image.Image, str]:
     """Image réaliste : essaie les fournisseurs gratuits dans l'ordre de config.yaml.
     Renvoie (image, nom du fournisseur)."""

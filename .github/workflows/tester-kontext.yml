@@ -5,8 +5,8 @@ on:
   workflow_dispatch:
     inputs:
       reference:
-        description: "Photo de référence (dossier references/)"
-        default: references/K140.jpg
+        description: "Photo de référence nettoyée (dossier references/propres/)"
+        default: references/propres/K140.jpg
 
 permissions:
   contents: read

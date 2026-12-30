@@ -202,6 +202,11 @@ PHOTOS DE RÉFÉRENCE JOINTES : {len(references)} vraie(s) photo(s) du produit {
   plutôt que « beige »), sa forme et son conditionnement (pain rectangulaire, film plastique, sac,
   poudre dans une coupelle...). Si la photo contredit la description texte, la photo a raison.
 - « couleur_image » doit reprendre cette teinte réelle de la matière crue."""}]
+        if produit.get("photo_produit"):
+            contenu_message[0]["text"] += """
+- La PREMIÈRE description de « prompts_image » sera appliquée par un modèle d'édition directement sur
+  la photo du produit tel qu'il est vendu : écris-la comme une consigne de mise en scène de CE produit
+  (« Place this exact ... on ... »), dans un atelier aux murs clairs, sans rien changer au produit."""
         for r in references[:3]:
             contenu_message.append({"type": "image_url", "image_url": {"url": _data_uri(Image.open(r).convert("RGB"))}})
         print(f"Photos de référence envoyées à l'IA : {', '.join(r.name for r in references[:3])}")
