@@ -57,15 +57,55 @@ def _gemini(prompt: str, cfg_images: dict) -> Image.Image:
     raise derniere
 
 
+def _image_cloudflare(r) -> Image.Image:
+    """Réponse Workers AI : image brute (PNG/JPEG) ou JSON {"result": {"image": base64}}."""
+    if r.headers.get("Content-Type", "").startswith("image/"):
+        return Image.open(io.BytesIO(r.content)).convert("RGB")
+    resultat = r.json()["result"]
+    return _decoder(resultat["image"] if isinstance(resultat, dict) else resultat)
+
+
+def _cloudflare_modele(compte: str, token: str, modele: str, prompt: str) -> Image.Image:
+    """Chaque modèle a ses paramètres : on essaie format vertical + étapes, puis sans étapes,
+    puis le prompt seul ; et l'envoi « multipart » si le modèle l'exige (modèles FLUX.2)."""
+    url = f"https://api.cloudflare.com/client/v4/accounts/{compte}/ai/run/{modele}"
+    entetes = {"Authorization": f"Bearer {token}"}
+    vertical = {"width": 768, "height": 1344}
+    essais = [{"prompt": prompt, **vertical, "steps": 8 if "schnell" in modele else 25},
+              {"prompt": prompt, **vertical}, {"prompt": prompt}]
+    derniere = None
+    for corps in essais:
+        for multipart in (False, True):
+            try:
+                if multipart:
+                    r = http("POST", url, headers=entetes, timeout=240,
+                             files={k: (None, str(v)) for k, v in corps.items()})
+                else:
+                    r = http("POST", url, headers=entetes, json=corps, timeout=240)
+                return _image_cloudflare(r)
+            except (ErreurAPI, KeyError, ValueError, OSError) as e:
+                derniere = e
+                if not multipart and "multipart" not in str(e).lower():
+                    break          # le multipart n'aidera pas : paramètres suivants
+    raise ErreurAPI(f"{modele} : {derniere}")
+
+
 def _cloudflare(prompt: str, cfg_images: dict) -> Image.Image:
     compte, token = os.environ.get("CF_ACCOUNT_ID"), os.environ.get("CF_API_TOKEN")
     if not (compte and token):
         raise ErreurAPI("CF_ACCOUNT_ID / CF_API_TOKEN absents")
-    modele = cfg_images.get("cloudflare_modele", "@cf/black-forest-labs/flux-1-schnell")
-    r = http("POST", f"https://api.cloudflare.com/client/v4/accounts/{compte}/ai/run/{modele}",
-             headers={"Authorization": f"Bearer {token}"},
-             json={"prompt": prompt, "steps": 8}, timeout=180)
-    return _decoder(r.json()["result"]["image"])
+    modeles = cfg_images.get("cloudflare_modeles") or [
+        cfg_images.get("cloudflare_modele", "@cf/black-forest-labs/flux-2-klein-9b")]
+    derniere = None
+    for modele in modeles:             # du plus réaliste au plus sûr
+        try:
+            img = _cloudflare_modele(compte, token, modele, prompt)
+            print(f"Cloudflare : image par {modele}")
+            return img
+        except ErreurAPI as e:
+            derniere = e
+            print(f"::warning title=Modèle Cloudflare indisponible::{str(e)[:400]}")
+    raise derniere
 
 
 def _pollinations(prompt: str, cfg_images: dict) -> Image.Image:

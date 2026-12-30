@@ -48,7 +48,11 @@ nb_hashtags: 5           # total, hashtags fixes compris : 3 à 5 spécialisés 
 images:
   fournisseurs: [cloudflare, pollinations]
   gemini_modeles: [gemini-2.5-flash-image]
-  cloudflare_modele: "@cf/black-forest-labs/flux-1-schnell"
+  # Modèles Cloudflare essayés dans l'ordre (comparatif du 30/12 : klein-9b le plus réaliste)
+  cloudflare_modeles:
+    - "@cf/black-forest-labs/flux-2-klein-9b"
+    - "@cf/black-forest-labs/flux-2-klein-4b"
+    - "@cf/black-forest-labs/flux-1-schnell"
   retouche_photo: 1      # images IA : grain, couleurs adoucies, vignettage pour un rendu « photo » (0 = aucune, 1.5 = plus marquée)
 
 # Nombre d'images IA par post (1 à 10). Au-delà de 1 : diaporama sur TikTok,
