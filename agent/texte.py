@@ -154,7 +154,18 @@ def _mise_en_oeuvre(produit: dict) -> str:
             " barbotine.")
 
 
-def depuis_ia(cfg: dict, produits: list, produit: dict, pilier: str, hist: list, nb_images: int = 1) -> dict:
+def _ordre_images(photo_en_tete: bool) -> str:
+    if photo_en_tete:
+        return ("La VRAIE photo du produit tel qu'il est vendu (emballage et étiquette) ouvre déjà le post : tes"
+                " descriptions sont les images SUIVANTES. La première de tes descriptions montre directement la"
+                " matière déballée : pâte plastique nue, sans film ; ou poudre versée dans une coupelle.")
+    return ("Si le post présente un produit, la première image montre le produit tel qu'il est vendu, dans son"
+            " emballage avec son étiquette (pain de pâte crue sous film, sac de poudre). La DEUXIÈME image montre"
+            " directement la matière déballée : pâte plastique nue, sans film ; ou poudre versée dans une coupelle.")
+
+
+def depuis_ia(cfg: dict, produits: list, produit: dict, pilier: str, hist: list, nb_images: int = 1,
+              photo_en_tete: bool = False) -> dict:
     if nb_images > 1:
         consigne_nb = f"""- Il faut {nb_images} images qui s'enchaînent comme les plans d'une courte vidéo tournée dans
   le même atelier : {nb_images} plans différents du même sujet, qui racontent une petite progression
@@ -171,9 +182,7 @@ Couleur des pièces après cuisson : {produit.get('couleur_apres_cuisson', 'non 
 
 Consignes pour les images :
 {consigne_nb}
-- Si le post présente un produit, la première image montre le produit tel qu'il est vendu, dans son
-  emballage avec son étiquette (pain de pâte crue sous film, sac de poudre). La DEUXIÈME image montre
-  directement la matière déballée : pâte plastique nue, sans film ; ou poudre versée dans une coupelle.
+- {_ordre_images(photo_en_tete)}
 - Matière crue : respecte exactement l'aspect de la matière crue ci-dessus.
 - {_mise_en_oeuvre(produit)}
 - Pièce cuite (objet fini) : sa couleur est EXACTEMENT la couleur après cuisson ci-dessus.
@@ -215,15 +224,6 @@ PHOTOS DE RÉFÉRENCE JOINTES : {len(references)} vraie(s) photo(s) du produit {
   plutôt que « beige »), sa forme et son conditionnement (pain rectangulaire, film plastique, sac,
   poudre dans une coupelle...). Si la photo contredit la description texte, la photo a raison.
 - « couleur_image » doit reprendre cette teinte réelle de la matière crue."""}]
-        if produit.get("photo_produit"):
-            contenu_message[0]["text"] += """
-- La PREMIÈRE description de « prompts_image » sera appliquée par un modèle d'édition directement sur
-  la photo du produit tel qu'il est vendu : écris-la comme une consigne de mise en scène de CE produit
-  (« Place this exact ... on ... »), dans un atelier aux murs clairs, sans rien changer au produit,
-  étiquette comprise. Elle doit AUSSI se suffire à elle-même si la photo n'est pas disponible : décris
-  le produit en entier (forme, emballage, couleur exacte de la matière, étiquette blanche imprimée
-  sur la face avant), par exemple « Place this exact 10 kg rectangular block of medium greyish taupe
-  clay, wrapped in clear plastic film with a white printed label on the front, on ... »."""
         for r in references[:3]:
             contenu_message.append({"type": "image_url", "image_url": {"url": _data_uri(Image.open(r).convert("RGB"))}})
         print(f"Photos de référence envoyées à l'IA : {', '.join(r.name for r in references[:3])}")

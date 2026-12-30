@@ -56,7 +56,7 @@ images:
   pollinations_modeles:   # secours, avec la clé POLLINATIONS_TOKEN (modèles non réservés aux comptes payants)
     - "black-forest-labs/flux.2-klein-4b"
     - "black-forest-labs/flux.1-schnell"
-  kontext:                # 1re image des posts IA construite à partir de la vraie photo du produit
+  kontext:                # modèle d'édition (workflow « Tester Kontext » seulement ; l'image 1 des posts IA est la vraie photo)
     actif: true
     modele: "black-forest-labs/flux.1-kontext-pro"
   retouche_photo: 1      # images IA : grain, couleurs adoucies, vignettage pour un rendu « photo » (0 = aucune, 1.5 = plus marquée)

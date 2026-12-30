@@ -257,6 +257,22 @@ def format_tiktok(img: Image.Image) -> Image.Image:
     return fond
 
 
+def photo_produit(chemin: Path) -> Image.Image:
+    """Vraie photo du produit (fond uni, logo retiré) mise au format 9:16 en prolongeant le fond en haut
+    et en bas : le produit reste entier, sans bandes floues ; le 4:5 du carrousel se recadre au centre."""
+    img = ouvrir_photo(chemin)
+    w, h = img.size
+    haut_cible = round(w * TK[1] / TK[0])
+    if haut_cible <= h:
+        return img
+    marge = haut_cible - h
+    toile = Image.new("RGB", (w, haut_cible))
+    toile.paste(img.crop((0, 0, w, 1)).resize((w, marge // 2)), (0, 0))
+    toile.paste(img, (0, marge // 2))
+    toile.paste(img.crop((0, h - 1, w, h)).resize((w, marge - marge // 2)), (0, marge // 2 + h))
+    return toile
+
+
 def enregistrer_jpeg(img: Image.Image, chemin: Path) -> Path:
     chemin.parent.mkdir(parents=True, exist_ok=True)
     img.save(chemin, "JPEG", quality=90, optimize=True)

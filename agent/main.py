@@ -202,25 +202,19 @@ def main() -> int:
         produit_nom = produit["nom"]
         nb_images = max(1, min(int(cfg.get("nb_images_ia", 1)), 10))
         print(f"Visuel IA : {pilier} / {produit_nom} ({nb_images} image(s))")
-        contenu = texte.depuis_ia(cfg, produits, produit, pilier, hist, nb_images)
-        images = []
-        cfg_images = cfg.get("images") or {}
+        # Image 1 : la vraie photo du produit tel qu'il est vendu (étiquette comprise), fond nettoyé.
         photo_produit = produit.get("photo_produit")
-        for i, prompt in enumerate(contenu["prompts_image"]):
-            img = None
-            # Formule hybride : 1re image construite à partir de la vraie photo du produit (Kontext)
-            if i == 0 and photo_produit and (cfg_images.get("kontext") or {}).get("actif") \
-                    and (Path(__file__).resolve().parent.parent / photo_produit).exists():
-                depot = os.environ.get("GITHUB_REPOSITORY", "Mehdi-op/ceramedi-publication")
-                url_photo = f"https://raw.githubusercontent.com/{depot}/{os.environ.get('GITHUB_SHA', 'main')}/{photo_produit}"
-                try:
-                    fin = visuels.kontext_etiquette(visuels.KONTEXT_FIN)    # étiquette de l'emballage gardée
-                    img, fournisseur = visuels.image_depuis_photo(prompt, url_photo, cfg_images, fin), "kontext"
-                except Exception as e:
-                    print(f"::warning title=Image depuis la photo indisponible::{str(e)[:500]} (repli sur l'image IA)")
-            if img is None:     # image 1 : même consigne (produit emballé avec son étiquette)
-                img, fournisseur = visuels.generer_image_ia(prompt, contenu.get("couleur_image", ""), cfg.get("images"),
-                                                            etiquette=(i == 0 and bool(photo_produit)))
+        chemin_photo = Path(__file__).resolve().parent.parent / photo_produit if photo_produit else None
+        avec_photo = bool(chemin_photo and chemin_photo.exists())
+        contenu = texte.depuis_ia(cfg, produits, produit, pilier, hist,
+                                  max(1, nb_images - 1) if avec_photo else nb_images, photo_en_tete=avec_photo)
+        images = []
+        if avec_photo:
+            images.append(visuels.photo_produit(chemin_photo))
+            fournisseurs_image.append("photo")
+            print(f"Image 1 : vraie photo du produit ({photo_produit})")
+        for prompt in contenu["prompts_image"]:
+            img, fournisseur = visuels.generer_image_ia(prompt, contenu.get("couleur_image", ""), cfg.get("images"))
             images.append(visuels.effet_photo(img, float((cfg.get("images") or {}).get("retouche_photo", 1))))
             fournisseurs_image.append(fournisseur)
 
