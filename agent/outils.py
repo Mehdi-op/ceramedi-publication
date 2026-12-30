@@ -1,7 +1,9 @@
 """Fonctions communes : chemins, lecture des fichiers, appels HTTP sans fuite de token."""
 import json
 import os
+import re
 import subprocess
+from datetime import date, timedelta
 from pathlib import Path
 
 import requests
@@ -56,6 +58,24 @@ def enregistrer_secret(nom: str, valeur: str) -> None:
     if fichier:
         with open(fichier, "a", encoding="utf-8") as f:
             f.write(f"{nom}={valeur}\n")
+
+
+def nettoyer_medias(aujourdhui: str, jours: int = 7) -> list:
+    """Supprime de medias/ les images de plus de `jours` jours (date lue dans le nom du fichier :
+    2026-12-29_1.jpg, astuce_2026-12-29.jpg...). Instagram les a déjà copiées à la publication ;
+    seuls les rattrapages du jour en ont besoin. Renvoie les fichiers supprimés."""
+    if jours <= 0:
+        return []
+    limite = date.fromisoformat(aujourdhui) - timedelta(days=jours)
+    supprimes = []
+    for f in sorted((RACINE / "medias").glob("*")):
+        m = re.search(r"(\d{4}-\d{2}-\d{2})", f.name)
+        if f.is_file() and m and date.fromisoformat(m.group(1)) < limite:
+            f.unlink()
+            supprimes.append(f.name)
+    if supprimes:
+        print(f"Ménage de medias/ : {len(supprimes)} image(s) de plus de {jours} jours supprimée(s).")
+    return supprimes
 
 
 def git(*args: str) -> str:

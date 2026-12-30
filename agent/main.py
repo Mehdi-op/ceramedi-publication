@@ -23,7 +23,7 @@ import texte
 import tiktok
 import visuels
 from outils import (RACINE, annoter_erreur, charger_historique, charger_yaml,
-                    commit_push, enregistrer_historique, enregistrer_secret)
+                    commit_push, enregistrer_historique, enregistrer_secret, nettoyer_medias)
 
 A_PUBLIER = RACINE / "photos" / "a_publier"
 PUBLIEES = RACINE / "photos" / "publiees"
@@ -203,7 +203,7 @@ def main() -> int:
         images = []
         for prompt in contenu["prompts_image"]:
             img, fournisseur = visuels.generer_image_ia(prompt, contenu.get("couleur_image", ""), cfg.get("images"))
-            images.append(img)
+            images.append(visuels.effet_photo(img, float((cfg.get("images") or {}).get("retouche_photo", 1))))
             fournisseurs_image.append(fournisseur)
 
     leg = texte.legendes(cfg, contenu, source)        # une légende par publication
@@ -459,6 +459,7 @@ def main() -> int:
             print(f"::warning title=Rattrapage abandonné::{', '.join(restants)} toujours en échec après "
                   f"{max_rattrapages} rattrapages : à republier à la main si besoin.")
         enregistrer_historique(hist)
+        nettoyer_medias(aujourdhui, int(cfg.get("medias_conservation_jours", 7)))
         commit_push(f"Rattrapage du {aujourdhui}" + (f" (échec : {', '.join(erreurs)})" if erreurs else ""))
         return 1 if erreurs else 0
     resultat["publie"] = bool(reussites)
@@ -472,6 +473,7 @@ def main() -> int:
                 shutil.move(str(f), PUBLIEES / f.name)
     hist.append(resultat)
     enregistrer_historique(hist)
+    nettoyer_medias(aujourdhui, int(cfg.get("medias_conservation_jours", 7)))
     commit_push(f"Post du {aujourdhui}" + (f" (échec : {', '.join(erreurs)})" if erreurs else ""))
 
     if erreurs:

@@ -8,7 +8,7 @@ import time
 import urllib.parse
 from pathlib import Path
 
-from PIL import Image, ImageEnhance, ImageFilter, ImageOps
+from PIL import Image, ImageChops, ImageEnhance, ImageFilter, ImageOps
 
 from outils import ErreurAPI, http
 
@@ -96,9 +96,10 @@ def generer_image_ia(prompt: str, style: str = "", cfg_images: dict | None = Non
     """Image réaliste : essaie les fournisseurs gratuits dans l'ordre de config.yaml.
     Renvoie (image, nom du fournisseur)."""
     cfg_images = cfg_images or {}
-    prompt = (f"Realistic professional photograph, vertical 9:16. {prompt}"
+    prompt = (f"Candid smartphone photo taken in a real ceramics workshop, vertical 9:16. {prompt}"
               + (f" Colors: {style}." if style else "")
-              + " Natural light, sharp focus, no text, no logo, no watermark, no people's faces.")
+              + " Natural window light, true-to-life colors, realistic textures, slight everyday imperfections,"
+                " unedited look. No text, no logo, no watermark, no people, no faces, no hands.")
     erreurs = []
     for nom in cfg_images.get("fournisseurs") or list(FOURNISSEURS):
         try:
@@ -110,6 +111,25 @@ def generer_image_ia(prompt: str, style: str = "", cfg_images: dict | None = Non
             message = str(e).replace("\n", " ")[:800]
             print(f"::warning title=Image {nom} indisponible::{message}")
     raise ErreurAPI("Aucun générateur d'image n'a fonctionné. " + " | ".join(erreurs))
+
+def effet_photo(img: Image.Image, force: float = 1.0) -> Image.Image:
+    """Atténue l'aspect « IA » trop lisse : couleurs un peu moins saturées, contraste adouci,
+    léger flou, grain photo et vignettage discret. force : 0 = aucun effet, 1 = réglage par défaut."""
+    if force <= 0:
+        return img
+    img = img.convert("RGB")
+    img = ImageEnhance.Color(img).enhance(1 - 0.10 * force)
+    img = ImageEnhance.Contrast(img).enhance(1 - 0.06 * force)
+    img = img.filter(ImageFilter.GaussianBlur(0.35 * force))
+    # Grain : bruit gris centré sur 0, plus fin que l'image (grain de capteur)
+    bruit = Image.effect_noise(img.size, 3.5 * force).convert("RGB")
+    img = ImageChops.add(img, bruit, scale=1.0, offset=-128)
+    # Vignettage : bords assombris de 15 % au plus, en dégradé
+    masque = Image.radial_gradient("L").resize(img.size, Image.BILINEAR)
+    masque = masque.point(lambda v: max(0, v - 90) * 0.9 * min(force, 1.5))
+    sombre = ImageEnhance.Brightness(img).enhance(1 - 0.15 * min(force, 1.5))
+    return Image.composite(sombre, img, masque)
+
 
 def _couvrir(img: Image.Image, taille: tuple) -> Image.Image:
     return ImageOps.fit(img, taille, Image.LANCZOS, centering=(0.5, 0.5))

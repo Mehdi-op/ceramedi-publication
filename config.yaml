@@ -4,6 +4,7 @@
 
 actif: false             # false = l'agent ne publie plus, sans toucher au workflow
 heure_publication: 18    # heure locale de publication
+medias_conservation_jours: 7   # les images de medias/ plus anciennes sont supprimées après chaque publication
 max_rattrapages: 2       # si un format échoue (ex. post refusé, Story passée), nouveaux essais aux passages suivants (19 h, 20 h)
 fuseau: Europe/Paris
 
@@ -48,6 +49,7 @@ images:
   fournisseurs: [cloudflare, pollinations]
   gemini_modeles: [gemini-2.5-flash-image]
   cloudflare_modele: "@cf/black-forest-labs/flux-1-schnell"
+  retouche_photo: 1      # images IA : grain, couleurs adoucies, vignettage pour un rendu « photo » (0 = aucune, 1.5 = plus marquée)
 
 # Nombre d'images IA par post (1 à 10). Au-delà de 1 : diaporama sur TikTok,
 # carrousel sur Instagram. Pour les vraies photos et vidéos, un DOSSIER dans

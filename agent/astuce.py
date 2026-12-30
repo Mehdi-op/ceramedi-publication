@@ -21,7 +21,7 @@ import instagram
 import montage
 import texte
 import visuels
-from outils import RACINE, annoter_erreur, charger_yaml, commit_push, enregistrer_secret
+from outils import RACINE, annoter_erreur, charger_yaml, commit_push, enregistrer_secret, nettoyer_medias
 
 HISTORIQUE = RACINE / "data" / "astuces.json"
 MUSIQUES = RACINE / "musiques"
@@ -340,6 +340,7 @@ def main() -> int:
     else:
         hist.append(resultat)
     enregistrer_astuces(hist)
+    nettoyer_medias(aujourdhui, int(cfg.get("medias_conservation_jours", 7)))
     commit_push(f"Astuce du {aujourdhui}" + (f" (échec : {', '.join(erreurs)})" if erreurs else ""))
     return 1 if erreurs else 0
 

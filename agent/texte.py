@@ -145,8 +145,8 @@ def _champs_texte(cfg: dict) -> str:
 def depuis_ia(cfg: dict, produits: list, produit: dict, pilier: str, hist: list, nb_images: int = 1) -> dict:
     if nb_images > 1:
         consigne_nb = f"""- Il faut {nb_images} images qui s'enchaînent dans une vidéo : {nb_images} plans différents
-  du même sujet (par exemple gros plan sur la matière, matière en cours de travail avec des mains
-  sans visage, pièce finie), cohérents entre eux (même lieu, même lumière)."""
+  du même sujet (par exemple gros plan sur la matière, outil posé à côté de la matière, pièce crue
+  qui sèche, pièce finie), cohérents entre eux (même lieu, même lumière)."""
     else:
         consigne_nb = "- Une seule image."
     consigne = f"""Prépare le post du jour.
@@ -163,6 +163,14 @@ Consignes pour les images :
 - Pièce cuite (objet fini) : sa couleur est EXACTEMENT la couleur après cuisson ci-dessus.
   Aucune autre couleur de terre (pas de terre cuite orange ou rouge, sauf si c'est la couleur indiquée).
 - Scènes simples et crédibles, un seul sujet principal par image.
+- RÉALISME : privilégie ce que l'IA réussit : gros plans de matière (texture de la pâte, poudre),
+  objets simples posés (pastille, bol de poudre, pièce crue, outils). ÉVITE ce qu'elle rate : mains,
+  visages, personnes, texte ou étiquette lisible, scènes chargées, objets complexes.
+- Décris chaque image comme une vraie photo prise au smartphone dans un atelier : cadrage (gros plan,
+  plan moyen), objectif (35 mm ou 50 mm), faible profondeur de champ, lumière naturelle d'une fenêtre,
+  et des imperfections réelles (poussière de terre, traces de doigts, établi en bois usé, léger
+  désordre flou à l'arrière-plan).
+- N'utilise jamais : hyperrealistic, 8K, 4K, studio, perfect, flawless, render, CGI, masterpiece.
 
 Sujets déjà publiés, à ne pas répéter :
 {_derniers_sujets(hist)}
@@ -173,7 +181,7 @@ Formules d'accroche possibles (choisis la plus adaptée au type de post) :
 Réponds avec ce JSON :
 {{
   "sujet": "résumé du post en une phrase",
-  "prompts_image": ["{nb_images} description(s) EN ANGLAIS (60 mots maximum chacune) d'une photo réaliste : sujet précis avec sa couleur exacte, matière, lieu, lumière naturelle, cadrage vertical. Pas de texte, pas de logo, pas de visage."],
+  "prompts_image": ["{nb_images} description(s) EN ANGLAIS (60 mots maximum chacune) d'une photo prise au smartphone : sujet précis avec sa couleur exacte, matière et texture, lieu, cadrage, objectif, lumière naturelle, imperfections réelles, cadrage vertical. Pas de texte, pas de logo, pas de visage, pas de mains."],
   "couleur_image": "contrainte de couleur EN ANGLAIS, courte, tirée du produit : couleur de la matière crue et/ou couleur après cuisson, plus les couleurs à exclure",
   {_champs_texte(cfg)}
 }}"""
