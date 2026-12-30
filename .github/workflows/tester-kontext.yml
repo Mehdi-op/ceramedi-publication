@@ -4,12 +4,11 @@ name: Tester Kontext (photo de référence)
 on:
   workflow_dispatch:
     inputs:
-      reference:
-        description: "Photo de référence nettoyée (dossier references/propres/)"
-        default: references/propres/K140.jpg
-      cuisson:
-        description: "Couleur après cuisson (en anglais), pour la scène « pièce cuite »"
-        default: very light white
+      produit:
+        description: "Produit à tester"
+        type: choice
+        options: ["K 140", "SG", "SG Blanc", "GW/SG-T", "WB 30 PM", "SG Blanc PO"]
+        default: "K 140"
 
 permissions:
   contents: read
@@ -34,8 +33,7 @@ jobs:
       - name: Générer les scènes à partir de la photo
         env:
           POLLINATIONS_TOKEN: ${{ secrets.POLLINATIONS_TOKEN }}
-          REFERENCE: ${{ inputs.reference }}
-          CUISSON: ${{ inputs.cuisson }}
+          PRODUIT: ${{ inputs.produit }}
         run: python installation/tester_kontext.py
 
       - name: Planche

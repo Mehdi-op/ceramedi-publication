@@ -143,6 +143,17 @@ def _champs_texte(cfg: dict) -> str:
   "texte_ecran": ["1 ou 2 lignes affichées sur la vidéo les 3 premières secondes, 3 à 6 mots chacune, sans emoji ni hashtag : l'accroche en très court. (utilisé seulement quand le post ne porte pas sur un produit précis)"],
   "hashtags": ["#...", "3 à 5 au total"]'''
 
+def _mise_en_oeuvre(produit: dict) -> str:
+    """Scènes permises selon le façonnage du produit (une poudre ne va jamais sur un tour)."""
+    if "poudre" in str(produit.get("categorie", "")).lower():
+        return ("Façonnage : COULAGE. Ce produit est une poudre : montre la poudre, la barbotine (poudre mélangée"
+                " à l'eau), le coulage dans des moules en plâtre, le démoulage, des pièces coulées crues puis cuites."
+                " JAMAIS de tour de potier, de tournage ni de pâte en pain.")
+    return ("Façonnage : TOURNAGE. Ce produit est une pâte plastique : montre le pain de pâte, la pâte coupée,"
+            " une boule de pâte centrée sur le tour, des pièces tournées crues puis cuites. Pas de moule ni de"
+            " barbotine.")
+
+
 def depuis_ia(cfg: dict, produits: list, produit: dict, pilier: str, hist: list, nb_images: int = 1) -> dict:
     if nb_images > 1:
         consigne_nb = f"""- Il faut {nb_images} images qui s'enchaînent comme les plans d'une courte vidéo tournée dans
@@ -161,8 +172,9 @@ Couleur des pièces après cuisson : {produit.get('couleur_apres_cuisson', 'non 
 Consignes pour les images :
 {consigne_nb}
 - Si le post présente un produit, la première image montre la MATIÈRE elle-même telle qu'elle
-  est vendue (pastille de pâte crue, sac ou coupelle de poudre).
+  est vendue (pain de pâte crue emballé, sac ou coupelle de poudre).
 - Matière crue : respecte exactement l'aspect de la matière crue ci-dessus.
+- {_mise_en_oeuvre(produit)}
 - Pièce cuite (objet fini) : sa couleur est EXACTEMENT la couleur après cuisson ci-dessus.
   Aucune autre couleur de terre (pas de terre cuite orange ou rouge, sauf si c'est la couleur indiquée).
 - Scènes simples et crédibles, un seul sujet principal par image.
