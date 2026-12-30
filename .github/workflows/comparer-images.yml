@@ -1,0 +1,39 @@
+name: Comparer les modèles d'images
+
+# Lancement manuel uniquement. Rien n'est publié : la planche comparative est à télécharger
+# dans « Artifacts » en bas de la page du run.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  comparer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Installer les dépendances
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-dejavu-core
+          pip install -r requirements.txt
+
+      - name: Générer les mêmes scènes avec chaque modèle
+        env:
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+        run: python installation/comparer_images.py
+
+      - name: Planche comparative
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: comparaison-images
+          path: comparaison/
