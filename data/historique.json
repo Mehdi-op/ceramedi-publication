@@ -17,5 +17,62 @@
     "instagram_post": "17936048739427927",
     "instagram_story": "18159664492466522",
     "publie": true
+  },
+  {
+    "date": "2026-12-30",
+    "heure": "19:55",
+    "source": "ia",
+    "genre": "ia",
+    "pilier": "présentation d'un produit",
+    "formule": "idée reçue",
+    "produit": "K 140",
+    "sujet": "Présentation de la pâte faïence pour tournage K 140 et de sa transformation de couleur à la cuisson",
+    "photo": null,
+    "images_ia": [
+      "photo",
+      "pollinations",
+      "pollinations",
+      "pollinations",
+      "pollinations"
+    ],
+    "musique": "essai-ambiance-atelier.mp3",
+    "musique_photos": null,
+    "medias": [
+      "medias/2026-12-30_1.jpg",
+      "medias/2026-12-30_2.jpg",
+      "medias/2026-12-30_3.jpg",
+      "medias/2026-12-30_4.jpg",
+      "medias/2026-12-30_5.jpg"
+    ],
+    "contenu": {
+      "sujet": "Présentation de la pâte faïence pour tournage K 140 et de sa transformation de couleur à la cuisson",
+      "prompts_image": [
+        "Unwrapped rectangular block of wet raw earthenware clay on a worn wooden workbench. The clay is a solid medium greyish-brown taupe color, clean cut edges, no plastic wrap. Smartphone vertical photo, 35mm lens, soft morning window light, subtle clay dust on the wooden grain, shallow depth of field.",
+        "Close-up vertical shot of a smooth ball of moist taupe grey-brown earthenware clay centered on a metallic pottery wheel head. Circular water marks, damp studio environment, smartphone 50mm photo, natural window lighting, authentic studio background softly out of focus.",
+        "Eye-level vertical shot of a freshly thrown raw clay bowl drying on a rustic wooden atelier shelf. The piece is damp, medium grey-brown taupe with fine throwing rings visible. Soft directional daylight, blurred studio tools in the background, realistic pottery workshop atmosphere.",
+        "Close-up vertical photo of the finished ceramic bowl after firing, sitting on the wooden workbench. The fired earthenware ceramic is a very clean, bright solid white with a smooth finish. Gentle natural daylight, realistic ceramic texture, blurred workshop background."
+      ],
+      "couleur_image": "Raw clay must be damp medium greyish-brown taupe. Fired ceramic piece must be very bright clean white. Exclude any terracotta, orange, red, or brown fired tones.",
+      "formule": "idée reçue",
+      "legende_instagram": "Idée reçue : une faïence blanche doit être claire dès le tournage.\n\nEn réalité, notre pâte plastique K 140 se présente sous une teinte gris-brun taupe à l'état cru dans son pain de 10 kg. C'est lors de la cuisson, entre 1000 et 1150 °C, que la matière se transforme pour donner un blanc très clair et uniforme.\n\nÀ l'atelier, sa consistance plastique accompagne vos gestes sur le tour, avec un retrait au séchage mesuré à 5,5 %. Elle offre ainsi un support net et lumineux, prêt pour le décor ou l'émaillage, pour les ateliers, artisans et amateurs.\n\nCommande sur WhatsApp : écrivez-nous en message privé ou rendez-vous sur ceramedi.com.",
+      "legende_tiktok": "Idée reçue : la terre doit être blanche au tournage. La pâte faïence K 140 est taupe à cru et cuit blanc très clair entre 1000 et 1150 °C. Commande sur WhatsApp, lien en bio.",
+      "texte_ecran": [],
+      "hashtags": [
+        "#faience",
+        "#tournage",
+        "#ceramiquetunisie",
+        "#poterie",
+        "#argileblanche"
+      ]
+    },
+    "instagram_post": "18665305084029926",
+    "instagram_story_ids": [
+      "18055769573825896"
+    ],
+    "instagram_story": [
+      "18055769573825896"
+    ],
+    "publie": true,
+    "a_rattraper": []
   }
 ]
