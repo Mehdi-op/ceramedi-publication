@@ -95,7 +95,7 @@ ACCROCHE
 
 CONTENU
 - Écris le nom du produit EXACTEMENT comme dans le catalogue (« K 140 », « GW/SG-T », « SG Blanc PO »),
-  jamais abrégé ni mélangé avec son format (pas de « Pastille K 10 kg »).
+  jamais abrégé ni mélangé avec son format (pas de « Pain K 10 kg »).
 - Ce n'est pas une fiche technique : 2 valeurs techniques AU MAXIMUM par légende, choisies pour
   l'angle du jour. Ne récite pas toute la fiche (elle est sur le site).
 - Décris un usage concret à l'atelier : ce que le céramiste en fait, à quelle étape (préparation,
@@ -189,7 +189,7 @@ Consignes pour les images :
   Aucune autre couleur de terre (pas de terre cuite orange ou rouge, sauf si c'est la couleur indiquée).
 - Scènes simples et crédibles, un seul sujet principal par image.
 - RÉALISME : privilégie ce que l'IA réussit : gros plans de matière (texture de la pâte, poudre),
-  objets simples posés (pastille, bol de poudre, pièce crue, outils). ÉVITE ce qu'elle rate : mains,
+  objets simples posés (pain de pâte, bol de poudre, pièce crue, outils). ÉVITE ce qu'elle rate : mains,
   visages, personnes, texte ou étiquette lisible, scènes chargées, objets complexes.
 - Décris chaque image comme une vraie photo prise au smartphone dans un atelier : cadrage (gros plan,
   plan moyen), objectif (35 mm ou 50 mm), faible profondeur de champ, lumière naturelle d'une fenêtre,
@@ -368,7 +368,7 @@ def _fiche(produits: list, nom: str | None) -> dict | None:
 
 
 def format_produit(produits: list, nom: str | None) -> str | None:
-    """« Sac de 25 kg », « Pastille de 10 kg »... d'après la ligne « Format : » du catalogue."""
+    """« Sac de 25 kg », « Pain de 10 kg »... d'après la ligne « Format : » du catalogue."""
     for info in (_fiche(produits, nom) or {}).get("infos", []):
         if str(info).lower().startswith("format"):
             f = str(info).split(":", 1)[-1].strip()

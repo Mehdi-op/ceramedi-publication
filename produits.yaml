@@ -31,7 +31,7 @@ produits:
       - "Retrait au séchage : 5,5 %"
       - "Retrait à la cuisson : 0,3 % (1040 °C)"
       - "Absorption d'eau : 15,0 % (1040 °C)"
-      - "Format : pastille de 10 kg"
+      - "Format : pain de 10 kg"
       - "Façonnage : tournage"
     actif: true
 
@@ -47,7 +47,7 @@ produits:
       - "Retrait au séchage : 7,0 %"
       - "Retrait à la cuisson : 1,2 % (1040 °C)"
       - "Absorption d'eau : 11,0 % (1040 °C)"
-      - "Format : pastille de 10 kg"
+      - "Format : pain de 10 kg"
       - "Façonnage : tournage"
     actif: true
 
@@ -64,7 +64,7 @@ produits:
       - "Retrait à la cuisson : 0,1 % (1060 °C) · 0,4 % (1140 °C)"
       - "Absorption d'eau : 18 % (1060 °C) · 14 % (1140 °C)"
       - "Dilatation à l'humidité : 0,03 % à 1060 °C"
-      - "Format : pastille de 10 kg"
+      - "Format : pain de 10 kg"
       - "Façonnage : tournage"
     actif: true
 
