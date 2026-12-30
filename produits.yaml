@@ -17,7 +17,7 @@ produits:
   - nom: K 140
     categorie: pâte plastique
     description: Pâte faïence claire pour le tournage. Cuisson blanche.
-    couleur_apres_cuisson: blanc
+    couleur_apres_cuisson: "blanc très clair (la pâte crue gris-brun devient blanche à la cuisson)"
     visuel: "pain rectangulaire de 10 kg emballé dans un film plastique transparent ; pâte crue humide gris-brun moyen (taupe), nettement plus foncée qu'un beige clair, sur un établi d'atelier"
     references: [references/K140.jpg]
     infos:
@@ -32,7 +32,7 @@ produits:
   - nom: SG
     categorie: pâte plastique
     description: Pâte faïence claire pour le tournage. Cuisson blanc crème.
-    couleur_apres_cuisson: blanc crème
+    couleur_apres_cuisson: "blanc crème (la pâte crue gris-brun s'éclaircit à la cuisson)"
     visuel: "pain rectangulaire de 10 kg emballé dans un film plastique transparent ; pâte crue humide gris-brun moyen (taupe), à côté d'un tour de potier"
     references: [references/SG.jpg]
     infos:
