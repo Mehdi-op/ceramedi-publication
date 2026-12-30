@@ -7,6 +7,8 @@
 # - visuel         aspect de la matière crue (pâte, poudre), pour les images IA.
 # - couleur_apres_cuisson  couleur des pièces finies : les images IA de pièces cuites
 #                  la respectent.
+# - references     vraies photos du produit (dossier references/) : l'IA s'en inspire pour
+#                  la couleur, la forme et le conditionnement réels de la matière crue.
 #
 # Source : fiches produits de ceramedi.com/fr (relevées le 25/12/2026).
 
@@ -16,7 +18,8 @@ produits:
     categorie: pâte plastique
     description: Pâte faïence claire pour le tournage. Cuisson blanche.
     couleur_apres_cuisson: blanc
-    visuel: "pastille ronde de pâte faïence claire, humide, beige très clair, sur un établi d'atelier"
+    visuel: "pain rectangulaire de 10 kg emballé dans un film plastique transparent ; pâte crue humide gris-brun moyen (taupe), nettement plus foncée qu'un beige clair, sur un établi d'atelier"
+    references: [references/K140.jpg]
     infos:
       - "Plage de cuisson : 1000 – 1150 °C"
       - "Retrait au séchage : 5,5 %"
@@ -30,7 +33,8 @@ produits:
     categorie: pâte plastique
     description: Pâte faïence claire pour le tournage. Cuisson blanc crème.
     couleur_apres_cuisson: blanc crème
-    visuel: "pastille ronde de pâte faïence claire, humide, beige clair, à côté d'un tour de potier"
+    visuel: "pain rectangulaire de 10 kg emballé dans un film plastique transparent ; pâte crue humide gris-brun moyen (taupe), à côté d'un tour de potier"
+    references: [references/SG.jpg]
     infos:
       - "Plage de cuisson : 1000 – 1150 °C"
       - "Retrait au séchage : 7,0 %"
@@ -45,6 +49,7 @@ produits:
     description: Pâte faïence claire pour le tournage. Cuisson blanc crème.
     couleur_apres_cuisson: blanc crème
     visuel: "pastille ronde de pâte faïence très claire, humide, presque blanche"
+    references: [references/SG_Blanc.jpg]
     infos:
       - "Plage de cuisson : 1000 – 1150 °C"
       - "Retrait au séchage : 5,8 %"
@@ -61,6 +66,7 @@ produits:
     description: Pâte faïence claire en poudre, pour coulage. Cuisson blanc crème.
     couleur_apres_cuisson: blanc crème
     visuel: "poudre céramique beige très clair dans un grand sac ouvert, une coupelle de poudre à côté"
+    references: [references/GWSG-T_poudre.jpg, references/GWSG-T_sac.jpg]
     infos:
       - "Plage de cuisson : 1000 – 1150 °C"
       - "Retrait au séchage : 3,3 %"
@@ -75,6 +81,7 @@ produits:
     description: Pâte faïence très claire en poudre, pour coulage. Cuisson blanche.
     couleur_apres_cuisson: blanc
     visuel: "poudre céramique blanche très fine, barbotine blanche versée dans un moule en plâtre"
+    references: [references/WB30PM_poudre.jpg, references/WB30PM_sac.jpg]
     infos:
       - "Plage de cuisson : 1000 – 1150 °C"
       - "Retrait au séchage : 3,2 %"
@@ -89,6 +96,7 @@ produits:
     description: Pâte faïence claire SG Blanc en poudre, pour coulage. Cuisson blanc crème.
     couleur_apres_cuisson: blanc crème
     visuel: "poudre céramique blanc cassé dans un sac ouvert, pièces coulées crues sur une étagère"
+    references: [references/SG_Blanc_PO.jpg]
     infos:
       - "Format : sac de 25 kg"
       - "Façonnage : coulage"

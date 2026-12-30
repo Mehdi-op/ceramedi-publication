@@ -6,6 +6,7 @@ import os
 import re
 import time
 import unicodedata
+from pathlib import Path
 
 from PIL import Image
 
@@ -187,9 +188,26 @@ Réponds avec ce JSON :
   "couleur_image": "contrainte de couleur EN ANGLAIS, courte, tirée du produit : couleur de la matière crue et/ou couleur après cuisson, plus les couleurs à exclure",
   {_champs_texte(cfg)}
 }}"""
+    # Vraies photos du produit : l'IA y lit la couleur, la forme et le conditionnement réels.
+    racine = Path(__file__).resolve().parent.parent
+    references = [racine / r for r in produit.get("references") or [] if (racine / r).exists()]
+    contenu_message = consigne
+    if references:
+        contenu_message = [{"type": "text", "text": consigne + f"""
+
+PHOTOS DE RÉFÉRENCE JOINTES : {len(references)} vraie(s) photo(s) du produit {produit['nom']}.
+- Ignore le fond, le logo et le texte des étiquettes.
+- Reproduis FIDÈLEMENT dans chaque prompt la matière crue telle qu'elle apparaît sur ces photos :
+  sa couleur exacte (décris la teinte en anglais avec précision, par exemple « medium greyish taupe »
+  plutôt que « beige »), sa forme et son conditionnement (pain rectangulaire, film plastique, sac,
+  poudre dans une coupelle...). Si la photo contredit la description texte, la photo a raison.
+- « couleur_image » doit reprendre cette teinte réelle de la matière crue."""}]
+        for r in references[:3]:
+            contenu_message.append({"type": "image_url", "image_url": {"url": _data_uri(Image.open(r).convert("RGB"))}})
+        print(f"Photos de référence envoyées à l'IA : {', '.join(r.name for r in references[:3])}")
     contenu = _appel(cfg["ia"], [
         {"role": "system", "content": _systeme(cfg, produits)},
-        {"role": "user", "content": consigne},
+        {"role": "user", "content": contenu_message},
     ])
     prompts = contenu.get("prompts_image") or [contenu.get("prompt_image", "")]
     if isinstance(prompts, str):
