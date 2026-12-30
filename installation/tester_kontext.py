@@ -23,19 +23,26 @@ URL_REF = f"https://raw.githubusercontent.com/{DEPOT}/{SHA}/{REFERENCE}"
 MODELE = os.environ.get("MODELE", "black-forest-labs/flux.1-kontext-pro")
 SORTIE = Path("kontext")
 
-FIN = visuels.KONTEXT_FIN
+CUISSON = os.environ.get("CUISSON") or "very light white"
 SCENES = {
-    "etabli": "Place this exact wrapped clay block on a worn wooden workbench in a real ceramics workshop, "
-              "shelves of drying pots blurred in the background." + FIN,
-    "deballe": "Show this same clay block unwrapped, the plastic film pulled back, the raw damp clay surface "
-               "visible, resting on a worn wooden workbench in a pottery workshop." + FIN,
-    "coupe": "Show this same clay block cut in half with a wire, close-up on the fresh damp cut face, on a "
-             "workbench dusted with dry clay, a wire cutter lying nearby." + FIN,
+    "emballe": ("Place this exact wrapped clay block on a worn wooden workbench in a real ceramics workshop,"
+                " shelves blurred in the background.", visuels.KONTEXT_FIN),
+    "deballe": ("Remove the plastic film completely: show the bare damp clay block on a wooden workbench, the"
+                " crumpled transparent film lying beside it.", visuels.KONTEXT_MATIERE),
+    "coupe": ("The bare clay block has been sliced in two with a cutting wire: the two halves are slightly apart,"
+              " showing the fresh smooth cut face, a wire cutter lying next to them on the workbench.",
+              visuels.KONTEXT_MATIERE),
+    "tour": ("Replace the block with a ball of this clay centred on a potter's wheel head, wet glossy surface,"
+             " splash pan around it, close-up.", visuels.KONTEXT_MATIERE),
+    "faconne": ("Replace the block with a freshly thrown unfired bowl made of this clay, still damp, with throwing"
+                " rings, standing on a wooden bat on the workbench.", visuels.KONTEXT_MATIERE),
+    "cuit": ("Replace the block with a finished vase made from this clay, standing on a wooden shelf.",
+             visuels.kontext_cuit(CUISSON)),
 }
 
 
-def generer(prompt: str) -> tuple[Image.Image, float, str]:
-    url = "https://gen.pollinations.ai/image/" + urllib.parse.quote(prompt)
+def generer(prompt: str, fin: str) -> tuple[Image.Image, float, str]:
+    url = "https://gen.pollinations.ai/image/" + urllib.parse.quote(prompt + fin)
     derniere = ""
     # Le nom du paramètre de l'image d'entrée n'est pas documenté de façon certaine : on essaie les variantes.
     for nom_param in ("image",):
@@ -58,15 +65,15 @@ def main() -> int:
     ref = Image.open(io.BytesIO(requests.get(URL_REF, timeout=60).content)).convert("RGB")
     ref.save(SORTIE / "0_reference.jpg", quality=92)
     resultats = [("référence", ref, None)]
-    for nom, prompt in SCENES.items():
+    for nom, (prompt, fin) in SCENES.items():
         try:
-            img, duree, param = generer(prompt)
+            img, duree, param = generer(prompt, fin)
             img.save(SORTIE / f"{nom}.jpg", quality=92)
             resultats.append((f"{nom} · {duree:.0f} s", img, param))
             print(f"OK {nom} : {img.width}x{img.height} en {duree:.1f} s (paramètre « {param} »)")
         except Exception as e:
             print(f"::warning title=Kontext {nom}::{str(e)[:500]}")
-    w, h, haut = 432, 768, 60
+    w, h, haut = 300, 533, 50
     police = None
     for p in ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "C:/Windows/Fonts/arialbd.ttf"):
         if Path(p).exists():

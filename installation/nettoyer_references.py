@@ -14,9 +14,9 @@ from PIL import Image, ImageDraw, ImageFilter, ImageStat
 RACINE = Path(__file__).resolve().parent.parent
 ZONES = {
     # photo : (zones de texte à effacer)
-    "K140.jpg": [(0.29, 0.64, 0.72, 0.82)],
-    "SG.jpg": [(0.29, 0.64, 0.72, 0.82)],
-    "SG_Blanc.jpg": [(0.29, 0.64, 0.72, 0.82)],
+    "K140.jpg": [(0.29, 0.64, 0.72, 0.82, "plis")],
+    "SG.jpg": [(0.29, 0.64, 0.72, 0.82, "plis")],
+    "SG_Blanc.jpg": [(0.29, 0.64, 0.72, 0.82, "plis")],
     "SG_Blanc_PO.jpg": [(0.29, 0.73, 0.71, 0.81)],
     "GWSG-T_sac.jpg": [(0.21, 0.73, 0.73, 0.82)],
     "WB30PM_sac.jpg": [(0.17, 0.73, 0.71, 0.82)],
@@ -38,7 +38,7 @@ def retirer_logo(im: Image.Image) -> Image.Image:
     return im
 
 
-def effacer(im: Image.Image, zone: tuple, marge: int = 8) -> Image.Image:
+def effacer(im: Image.Image, zone: tuple, marge: int = 8, texture: bool = False) -> Image.Image:
     """Remplit la zone par diffusion de la matière qui l'entoure (les bords se propagent vers l'intérieur)."""
     W, H = im.size
     x0, y0 = int(zone[0] * W) - marge, int(zone[1] * H) - marge
@@ -55,6 +55,26 @@ def effacer(im: Image.Image, zone: tuple, marge: int = 8) -> Image.Image:
     travail = Image.composite(Image.new("RGB", zone_img.size, moy), zone_img, masque)
     for rayon in [24] * 25 + [10] * 25 + [4] * 20:
         travail = Image.composite(travail.filter(ImageFilter.GaussianBlur(rayon)), zone_img, masque)
+    if texture:
+        # recouvre le fondu par de vrais plis du produit : bandes prises juste à gauche et à droite de la zone
+        larg, haut = x1 - x0, y1 - y0
+        moitie, sw = larg // 2, 100          # sw : largeur de matière disponible de chaque côté
+        g = im.crop((x0 - sw, y0, x0, y1))
+        d = im.crop((x1, y0, x1 + sw, y1))
+        plis = Image.new("RGB", (larg, haut))
+        coutures = []
+        for x in range(0, moitie, sw):          # pavage par des bandes de vrais plis
+            plis.paste(g if (x // sw) % 2 == 0 else g.transpose(Image.FLIP_LEFT_RIGHT), (x, 0))
+            coutures.append(x)
+        for x in range(moitie, larg, sw):
+            plis.paste(d if ((x - moitie) // sw) % 2 == 0 else d.transpose(Image.FLIP_LEFT_RIGHT), (x, 0))
+            coutures.append(x)
+        plis.paste(d, (larg - sw, 0))
+        couture = Image.new("L", (larg, haut), 0)
+        for x in coutures[1:] + [larg - sw]:
+            ImageDraw.Draw(couture).rectangle((x - 12, 0, x + 12, haut), fill=255)
+        plis = Image.composite(plis.filter(ImageFilter.GaussianBlur(8)), plis, couture.filter(ImageFilter.GaussianBlur(8)))
+        travail.paste(plis, (x0 - bx0, y0 - by0))
     doux = masque.filter(ImageFilter.GaussianBlur(5))
     im = im.copy()
     im.paste(Image.composite(travail, zone_img, doux), (bx0, by0))
@@ -65,7 +85,7 @@ def nettoyer(nom: str) -> Path:
     im = Image.open(RACINE / "references" / nom).convert("RGB")
     im = retirer_logo(im)
     for z in ZONES[nom]:
-        im = effacer(im, z)
+        im = effacer(im, z[:4], texture=len(z) > 4)
     sortie = RACINE / "references" / "propres" / nom
     sortie.parent.mkdir(exist_ok=True)
     im.save(sortie, quality=92)

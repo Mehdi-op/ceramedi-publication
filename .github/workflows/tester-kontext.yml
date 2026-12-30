@@ -7,6 +7,9 @@ on:
       reference:
         description: "Photo de référence nettoyée (dossier references/propres/)"
         default: references/propres/K140.jpg
+      cuisson:
+        description: "Couleur après cuisson (en anglais), pour la scène « pièce cuite »"
+        default: very light white
 
 permissions:
   contents: read
@@ -32,6 +35,7 @@ jobs:
         env:
           POLLINATIONS_TOKEN: ${{ secrets.POLLINATIONS_TOKEN }}
           REFERENCE: ${{ inputs.reference }}
+          CUISSON: ${{ inputs.cuisson }}
         run: python installation/tester_kontext.py
 
       - name: Planche
