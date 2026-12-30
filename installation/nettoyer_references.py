@@ -1,7 +1,7 @@
 """Prépare les photos de référence pour le modèle d'édition d'image (Kontext).
 
-Retire le logo CeraMedi (moitié haute) et efface les étiquettes et inscriptions du fournisseur, pour que
-l'IA ne les recopie pas. Résultat dans references/propres/ (à pousser sur GitHub : l'IA lit la photo par
+Retire le logo CeraMedi (moitié haute). Les étiquettes et inscriptions des emballages sont gardées ;
+une zone peut être effacée si besoin (voir ZONES). Résultat dans references/propres/ (à pousser sur GitHub : l'IA lit la photo par
 son adresse publique).
 
 Usage : python installation/nettoyer_references.py
@@ -14,9 +14,11 @@ from PIL import Image, ImageDraw, ImageFilter, ImageStat
 RACINE = Path(__file__).resolve().parent.parent
 ZONES = {
     # photo : (zones de texte à effacer)
-    "K140.jpg": [(0.29, 0.64, 0.72, 0.82, "plis")],
-    "SG.jpg": [(0.29, 0.64, 0.72, 0.82, "plis")],
-    "SG_Blanc.jpg": [(0.29, 0.64, 0.72, 0.82, "plis")],
+    # pains de pâte : l'étiquette est gardée (seul le logo CeraMedi est retiré).
+    # Pour effacer une étiquette : [(x0, y0, x1, y1, "plis")], ex. (0.29, 0.64, 0.72, 0.82, "plis").
+    "K140.jpg": [],
+    "SG.jpg": [],
+    "SG_Blanc.jpg": [],
     # sacs de poudre : l'inscription du sac est gardée (seul le logo CeraMedi est retiré)
     "SG_Blanc_PO.jpg": [],
     "GWSG-T_sac.jpg": [],

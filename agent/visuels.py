@@ -160,15 +160,16 @@ FOURNISSEURS = {"gemini": _gemini, "cloudflare": _cloudflare, "pollinations": _p
 _DECOR = (" Light plaster or white walls, wooden workbench; all other pottery in the scene is unglazed white or"
           " cream. Remove any logo, label or readable text. Candid smartphone photo, natural window light,"
           " realistic, vertical framing. No people, no hands.")
-_GARDER_TEXTE = " Keep the text printed on the bag exactly as it is; no other text or logo."
+_GARDER_TEXTE = (" Keep the label and the text printed on the packaging exactly as they are; no other text"
+                 " or logo.")
 # Contrainte selon la scène : produit tel qu'il est vendu, matière crue transformée, pièce cuite.
 KONTEXT_FIN = " Keep the product exactly as in the photo: same colour, texture, shape and packaging." + _DECOR
 KONTEXT_MATIERE = (" The shape may change as described, but keep exactly the same raw clay colour and damp texture"
                    " as in the photo." + _DECOR)
 
 
-def kontext_sac(fin: str) -> str:
-    """Pour un sac de poudre : l'inscription du sac est conservée telle quelle."""
+def kontext_etiquette(fin: str) -> str:
+    """Produit tel qu'il est vendu : l'étiquette ou l'inscription de l'emballage est conservée telle quelle."""
     return fin.replace(" Remove any logo, label or readable text.", _GARDER_TEXTE)
 
 

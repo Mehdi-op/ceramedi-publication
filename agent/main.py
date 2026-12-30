@@ -214,9 +214,7 @@ def main() -> int:
                 depot = os.environ.get("GITHUB_REPOSITORY", "Mehdi-op/ceramedi-publication")
                 url_photo = f"https://raw.githubusercontent.com/{depot}/{os.environ.get('GITHUB_SHA', 'main')}/{photo_produit}"
                 try:
-                    fin = visuels.KONTEXT_FIN
-                    if "poudre" in str(produit.get("categorie", "")).lower():
-                        fin = visuels.kontext_sac(fin)          # l'inscription du sac est gardée
+                    fin = visuels.kontext_etiquette(visuels.KONTEXT_FIN)    # étiquette de l'emballage gardée
                     img, fournisseur = visuels.image_depuis_photo(prompt, url_photo, cfg_images, fin), "kontext"
                 except Exception as e:
                     print(f"::warning title=Image depuis la photo indisponible::{str(e)[:500]} (repli sur l'image IA)")

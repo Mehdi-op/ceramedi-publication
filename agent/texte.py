@@ -171,8 +171,9 @@ Couleur des pièces après cuisson : {produit.get('couleur_apres_cuisson', 'non 
 
 Consignes pour les images :
 {consigne_nb}
-- Si le post présente un produit, la première image montre la MATIÈRE elle-même telle qu'elle
-  est vendue (pain de pâte crue emballé, sac ou coupelle de poudre).
+- Si le post présente un produit, la première image montre le produit tel qu'il est vendu, dans son
+  emballage avec son étiquette (pain de pâte crue sous film, sac de poudre). La DEUXIÈME image montre
+  directement la matière déballée : pâte plastique nue, sans film ; ou poudre versée dans une coupelle.
 - Matière crue : respecte exactement l'aspect de la matière crue ci-dessus.
 - {_mise_en_oeuvre(produit)}
 - Pièce cuite (objet fini) : sa couleur est EXACTEMENT la couleur après cuisson ci-dessus.
@@ -218,7 +219,8 @@ PHOTOS DE RÉFÉRENCE JOINTES : {len(references)} vraie(s) photo(s) du produit {
             contenu_message[0]["text"] += """
 - La PREMIÈRE description de « prompts_image » sera appliquée par un modèle d'édition directement sur
   la photo du produit tel qu'il est vendu : écris-la comme une consigne de mise en scène de CE produit
-  (« Place this exact ... on ... »), dans un atelier aux murs clairs, sans rien changer au produit."""
+  (« Place this exact ... on ... »), dans un atelier aux murs clairs, sans rien changer au produit,
+  étiquette comprise."""
         for r in references[:3]:
             contenu_message.append({"type": "image_url", "image_url": {"url": _data_uri(Image.open(r).convert("RGB"))}})
         print(f"Photos de référence envoyées à l'IA : {', '.join(r.name for r in references[:3])}")

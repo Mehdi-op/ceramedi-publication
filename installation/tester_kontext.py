@@ -25,7 +25,7 @@ SORTIE = Path("kontext")
 COULEURS_EN = {"blanc très clair": "very light white", "blanc crème": "creamy white", "blanc": "white"}
 _PATE = {
     "emballe": ("Place this exact wrapped clay block on a worn wooden workbench in a real ceramics workshop,"
-                " shelves blurred in the background.", visuels.KONTEXT_FIN),
+                " shelves blurred in the background.", visuels.kontext_etiquette(visuels.KONTEXT_FIN)),
     "deballe": ("Remove the plastic film completely: show the bare damp clay block on a wooden workbench, the"
                 " crumpled transparent film lying beside it.", visuels.KONTEXT_MATIERE),
     "coupe": ("The bare clay block has been sliced in two with a cutting wire: the two halves are slightly apart,"
@@ -40,7 +40,7 @@ _PATE = {
 _COULEUR_POUDRE = "colour of the powder in the photo"
 _POUDRE = {   # (consigne, contrainte, photo : "produit" = sac, "matiere" = poudre seule)
     "sac": ("Place this exact closed powder bag on the floor of a real ceramics workshop, next to a workbench.",
-            visuels.kontext_sac(visuels.KONTEXT_FIN), "produit"),
+            visuels.kontext_etiquette(visuels.KONTEXT_FIN), "produit"),
     "poudre": ("Place this exact heap of dry ceramic powder in its dish on a worn wooden workbench in a ceramics"
                " workshop, close-up.", visuels.KONTEXT_FIN, "matiere"),
     "barbotine": ("Replace the powder with a bucket of smooth liquid casting slip made from it, a whisk resting on"
