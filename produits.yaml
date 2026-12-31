@@ -51,7 +51,7 @@ produits:
 
   - nom: SG Blanc
     categorie: pâte plastique
-    description: Pâte faïence claire pour le tournage. Cuisson blanc crème.
+    description: Pâte faïence claire pour le façonnage à la presse. Cuisson blanc crème.
     couleur_apres_cuisson: "blanc crème (la pâte crue gris-brun s'éclaircit à la cuisson)"
     visuel: "pain rectangulaire de 10 kg emballé dans un film plastique transparent ; pâte crue humide gris-brun moyen (taupe), nettement plus foncée qu'un beige clair"
     references: [references/SG_Blanc.jpg]
@@ -63,7 +63,7 @@ produits:
       - "Absorption d'eau : 18 % (1060 °C) · 14 % (1140 °C)"
       - "Dilatation à l'humidité : 0,03 % à 1060 °C"
       - "Format : pain de 10 kg"
-      - "Façonnage : tournage"
+      - "Façonnage : presse"
     actif: true
 
   # ---- Poudres pour coulage ----
