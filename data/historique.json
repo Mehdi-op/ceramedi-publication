@@ -17,5 +17,65 @@
     "instagram_post": "17936048739427927",
     "instagram_story": "18159664492466522",
     "publie": true
+  },
+  {
+    "date": "2026-12-31",
+    "heure": "13:12",
+    "source": "ia",
+    "genre": "ia",
+    "pilier": "présentation d'un produit",
+    "formule": "coulisses",
+    "produit": "SG Blanc PO",
+    "sujet": "Présentation de la poudre pour coulage SG Blanc PO en sac de 25 kg pour obtenir des pièces faïence à cuisson blanche.",
+    "photo": null,
+    "images_ia": [
+      "photo",
+      "pollinations",
+      "pollinations",
+      "pollinations",
+      "pollinations"
+    ],
+    "musique": "folk-hug-convoy.mp3",
+    "musique_photos": null,
+    "medias": [
+      "medias/2026-12-31_1.jpg",
+      "medias/2026-12-31_2.jpg",
+      "medias/2026-12-31_3.jpg",
+      "medias/2026-12-31_4.jpg",
+      "medias/2026-12-31_5.jpg"
+    ],
+    "contenu": {
+      "sujet": "Présentation de la poudre pour coulage SG Blanc PO en sac de 25 kg pour obtenir des pièces faïence à cuisson blanche.",
+      "prompts_image": [
+        "Smartphone photo of an open large white paper bag filled with light greige ceramic powder with soft clumps, placed on a worn wooden workbench in a ceramic workshop, natural window light, shallow depth of field, vertical framing, 35mm lens.",
+        "Macro smartphone photo of light greige ceramic powder with soft tender clumps in a ceramic bowl on a wooden workbench, natural side light, shallow depth of field, vertical framing, 50mm lens.",
+        "Smartphone photo of white liquid slip being poured into a plaster mold on a wooden workshop table, natural window light, soft focus background, vertical framing, 35mm lens.",
+        "Smartphone photo of a small round ceramic bowl about 12 cm wide and 6 cm tall, fired to a clean white color, sitting on a wooden workshop shelf next to raw cast pieces, natural light, vertical framing, 50mm lens."
+      ],
+      "couleur_image": "Raw ceramic powder in light greige, fired pieces in clean white. Exclude bright terracotta, red, and dark brown.",
+      "formule": "coulisses",
+      "legende_instagram": "Le sac de SG Blanc PO en poudre vous attend pour vos préparations de barbotine.\n\nCette matière première en sac de 25 kg se dissout facilement pour toutes vos techniques de coulage en atelier. Vous obtenez ainsi une pâte faïence très claire qui se prête à la cuisson blanche entre 1000 et 1150 °C.\n\nQue vous prépariez des pièces délicates en amateur ou en production artisanale, cette poudre assure une régularité appréciable à chaque gâchée.\n\nCommande sur WhatsApp : écrivez-nous en message privé ou rendez-vous sur ceramedi.com.",
+      "legende_tiktok": "La poudre SG Blanc PO pour vos coulages céramiques en sac de 25 kg. Commande sur WhatsApp, lien en bio.",
+      "texte_ecran": [
+        "Poudre SG Blanc PO",
+        "Pour vos coulages faïence"
+      ],
+      "hashtags": [
+        "#ceramique",
+        "#faience",
+        "#coulage",
+        "#poterie",
+        "#tunisie"
+      ]
+    },
+    "instagram_post": "18123647051008120",
+    "instagram_story_ids": [
+      "18022594577982351"
+    ],
+    "instagram_story": [
+      "18022594577982351"
+    ],
+    "publie": true,
+    "a_rattraper": []
   }
 ]
