@@ -102,7 +102,6 @@ Dépôt → Settings → Secrets and variables → Actions → **New repository 
 | `TIKTOK_REFRESH_TOKEN` | refresh token (étape 3) |
 | `GH_PAT` | token GitHub (étape 4) |
 | `CF_ACCOUNT_ID` / `CF_API_TOKEN` | optionnel : Cloudflare Workers AI (gratuit), images de secours si Gemini refuse |
-| `POLLINATIONS_TOKEN` | optionnel : token gratuit pollinations.ai, retire filigrane et limites |
 
 ### 6. Premiers essais
 1. Onglet **Actions** → activez les workflows si GitHub le demande.
