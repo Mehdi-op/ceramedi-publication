@@ -174,6 +174,9 @@ _REGLES_IMAGES = """- MÊME PIÈCE d'une image à l'autre : quand une pièce rev
   avec EXACTEMENT les mêmes mots pour sa forme et sa taille réelle en centimètres (ex. « a small
   round bowl about 12 cm wide and 6 cm tall »), le même support, le même angle et la même distance
   de prise de vue. Seules la couleur et la surface changent après cuisson.
+- PIÈCE SANS ANSE : choisis toujours une forme simple sans anse ni bec ni partie rapportée (bol,
+  gobelet, vase, coupelle, assiette), jamais de tasse ou de mug à anse : elle reste identique d'une
+  image à l'autre. Pièce saine, sans fissure ni éclat.
 - Scènes simples et crédibles, un seul sujet principal par image.
 - RÉALISME : privilégie ce que l'IA réussit : gros plans de matière (texture de la pâte, poudre),
   objets simples posés (pain de pâte, bol de poudre, pièce crue, outils). ÉVITE ce qu'elle rate : mains,
