@@ -153,7 +153,7 @@ def _mise_en_oeuvre(produit: dict) -> str:
             produit.get("description", "")).lower():
         return ("Façonnage : PRESSE. Ce produit est une pâte plastique façonnée à la presse : montre le pain de"
                 " pâte, la pâte coupée en galettes, une presse d'atelier avec son moule, des pièces pressées crues"
-                " (assiettes, carreaux, plats) puis cuites. JAMAIS de tour de potier ni de tournage, pas de"
+                " (assiettes, plats) puis cuites. JAMAIS de tour de potier ni de tournage, pas de"
                 " barbotine.")
     return ("Façonnage : TOURNAGE. Ce produit est une pâte plastique : montre le pain de pâte, la pâte coupée,"
             " une boule de pâte centrée sur le tour, des pièces tournées crues puis cuites. Pas de moule ni de"
