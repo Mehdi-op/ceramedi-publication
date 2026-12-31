@@ -17,5 +17,61 @@
     "instagram_post": "17936048739427927",
     "instagram_story": "18159664492466522",
     "publie": true
+  },
+  {
+    "date": "2026-12-31",
+    "heure": "22:55",
+    "source": "ia",
+    "genre": "ia",
+    "pilier": "présentation d'un produit",
+    "formule": "conseil pratique",
+    "produit": "WB 30 PM",
+    "sujet": "Présentation de la poudre pour coulage WB 30 PM et de sa teinte blanche après cuisson",
+    "photo": null,
+    "images_ia": [
+      "photo",
+      "cloudflare",
+      "cloudflare",
+      "cloudflare",
+      "cloudflare"
+    ],
+    "musique": "essai-ambiance-atelier.mp3",
+    "musique_photos": null,
+    "medias": [
+      "medias/2026-12-31_1.jpg",
+      "medias/2026-12-31_2.jpg",
+      "medias/2026-12-31_3.jpg",
+      "medias/2026-12-31_4.jpg",
+      "medias/2026-12-31_5.jpg"
+    ],
+    "contenu": {
+      "sujet": "Présentation de la poudre pour coulage WB 30 PM et de sa teinte blanche après cuisson",
+      "prompts_image": [
+        "A close-up vertical smartphone shot of pale greyish-taupe ceramic powder piled in a small rustic dish on a worn wooden studio workbench. Fine dry texture with small soft clumps, subtle dust on the timber, soft morning light from a nearby window, 50mm lens, shallow depth of field, no hands.",
+        "A medium vertical smartphone shot of creamy greyish-beige liquid slip filling a two-part round plaster mold on a workshop table. A few dry droplets on the plaster edge, ceramic tools lying nearby in soft focus, natural diffused window lighting, realistic ceramic atelier atmosphere, 35mm lens.",
+        "A close-up vertical smartphone shot of a small round bowl about 12 cm wide and 6 cm tall, freshly unmolded, smooth damp pale greyish-taupe raw clay. It rests on the weathered wooden table beside an open white plaster mold, subtle studio dust, natural side light, 50mm lens, no people.",
+        "A vertical smartphone shot of the same small round bowl about 12 cm wide and 6 cm tall, now bisque-fired to a clean white matte finish. Placed on the same worn wooden workbench with soft daylight from the side, slight ceramic dust on the surface, 50mm lens, shallow focus."
+      ],
+      "couleur_image": "Raw material: pale greyish-taupe / light greige fine powder and matching liquid slip. Fired piece: pure clean white ceramic. Strictly no red, terracotta, or orange clay.",
+      "formule": "conseil pratique",
+      "legende_instagram": "Pour obtenir des pièces d'un blanc net au coulage, préparez la faïence WB 30 PM.\n\nCette pâte faïence très claire se présente sous la forme d'une poudre fine en sac de 25 kg. Mélangée à l'eau pour obtenir votre barbotine, elle prend une teinte gris-beige clair dans vos moules en plâtre, avant de révéler un blanc franc à la cuisson.\n\nCôté comportement au four, sa plage de cuisson s'étend de 1000 à 1150 °C, avec un retrait au séchage modéré de 3,2 %. Une base sobre et régulière pour vos séries d'atelier comme pour vos pièces uniques.\n\nCommande sur WhatsApp : écrivez-nous en message privé ou rendez-vous sur ceramedi.com.",
+      "legende_tiktok": "Pour couler des pièces d'un blanc net, testez la faïence en poudre WB 30 PM.\n\nPlage de cuisson de 1000 à 1150 °C.\n\nCommande sur WhatsApp, lien en bio.",
+      "texte_ecran": [],
+      "hashtags": [
+        "#ceramiquegresfaïence",
+        "#faienceblanche",
+        "#coulageceramique",
+        "#ceramiquetunisie"
+      ]
+    },
+    "instagram_post": "18093688895708216",
+    "instagram_story_ids": [
+      "18457578076132015"
+    ],
+    "instagram_story": [
+      "18457578076132015"
+    ],
+    "publie": true,
+    "a_rattraper": []
   }
 ]
