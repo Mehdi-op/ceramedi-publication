@@ -103,8 +103,8 @@ produits:
     categorie: poudre pour coulage
     description: Pâte faïence claire SG Blanc en poudre, pour coulage. Cuisson blanc crème.
     couleur_apres_cuisson: blanc crème
-    visuel: "poudre céramique blanc cassé dans un sac ouvert, pièces coulées crues sur une étagère"
-    references: [references/SG_Blanc_PO.jpg]
+    visuel: "poudre céramique blanc cassé légèrement grisé (blanc grège très clair), en grumeaux tendres, dans un grand sac ouvert, pièces coulées crues sur une étagère"
+    references: [references/SG_Blanc_PO_poudre.jpg, references/SG_Blanc_PO.jpg]
     photo_produit: references/propres/SG_Blanc_PO.jpg
     infos:
       - "Format : sac de 25 kg"
