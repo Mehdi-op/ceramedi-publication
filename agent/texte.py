@@ -148,7 +148,11 @@ def _mise_en_oeuvre(produit: dict) -> str:
     if "poudre" in str(produit.get("categorie", "")).lower():
         return ("Façonnage : COULAGE. Ce produit est une poudre : montre la poudre, la barbotine (poudre mélangée"
                 " à l'eau), le coulage dans des moules en plâtre, le démoulage, des pièces coulées crues puis cuites."
-                " JAMAIS de tour de potier, de tournage ni de pâte en pain.")
+                " JAMAIS de tour de potier, de tournage ni de pâte en pain. MOULE DE COULAGE : un bloc de plâtre"
+                " blanc mat, FERMÉ (deux parties serrées par une sangle ou un élastique), avec un seul trou de coulée"
+                " sur le dessus où l'on verse la barbotine ; la pièce n'est jamais visible à l'intérieur. Pour le"
+                " démoulage, le moule ouvert en deux montre seulement l'empreinte creuse et la pièce crue posée à"
+                " côté.")
     if any("presse" in str(i).lower() for i in produit.get("infos", [])) or "presse" in str(
             produit.get("description", "")).lower():
         return ("Façonnage : PRESSE. Ce produit est une pâte plastique façonnée à la presse : montre le pain de"
