@@ -220,6 +220,12 @@ def main() -> int:
         pilier = cfg["piliers"][nb_ia % len(cfg["piliers"])]
         theme = post_inspiration(cfg, produits, hist)
         produit = None if theme else produit_le_moins_publie(produits, hist)
+        choix = os.environ.get("PRODUIT", "auto")
+        if forcer_ia and choix != "auto":   # essai : produit imposé depuis le workflow
+            imposes = [p for p in produits if p["nom"] == choix]
+            if not imposes:
+                raise SystemExit(f"Produit inconnu ou inactif : {choix}")
+            theme, produit = None, imposes[0]
         produit_nom = produit["nom"] if produit else None
         nb_images = max(1, min(int(cfg.get("nb_images_ia", 1)), 10))
         if theme:

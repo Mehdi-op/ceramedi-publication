@@ -28,6 +28,11 @@ on:
         type: choice
         options: [auto, ia]
         default: auto
+      produit:
+        description: "Avec contenu ia : produit à mettre en avant (auto = rotation normale)"
+        type: choice
+        options: [auto, K 140, SG, SG Blanc, GW/SG-T, WB 30 PM, SG Blanc PO]
+        default: auto
       reseaux:
         description: "En mode publier : où publier (instagram-post = seulement le post du fil, sans Story)"
         type: choice
@@ -66,6 +71,7 @@ jobs:
           FORCE: ${{ inputs.mode == 'publier' && '1' || '0' }}
           RESEAUX: ${{ inputs.reseaux || 'tous' }}
           CONTENU: ${{ inputs.contenu || 'auto' }}
+          PRODUIT: ${{ inputs.produit || 'auto' }}
           FICHIER_SECRETS: ${{ runner.temp }}/secrets.env
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
