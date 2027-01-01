@@ -76,7 +76,7 @@ nb_images_ia: 5
 
 video:
   duree_image_seule: 10    # secondes, quand il n'y a qu'une image
-  duree_par_image: 10      # secondes par image dans un diaporama (3 images = 30 s)
+  duree_par_image: 7       # secondes par image dans un diaporama ou un montage (3 images = 21 s)
   transition: 0.6          # fondu enchaîné, pris sur la durée de l'image suivante
   duree_plan_ia: 4         # vidéos animées à partir d'images IA : secondes par plan (5 plans = 20 s)
   transition_ia: 0.7       # transitions variées entre ces plans (glissé, fondu, ouverture...)
