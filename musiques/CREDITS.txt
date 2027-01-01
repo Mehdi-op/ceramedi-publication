@@ -2,10 +2,21 @@ Morceaux sous licence CC0 (domaine public), vérifiée sur Wikimedia Commons le 
 
 lofi-beach.mp3 : « Loyalty Freak Music - 08 - Beach », Loyalty Freak Music. Licence CC0 1.0 (domaine public). Source : https://commons.wikimedia.org/wiki/File:Loyalty_Freak_Music_-_08_-_Beach.ogg
 lofi-work.mp3 : « Loyalty Freak Music - 13 - Work », Loyalty Freak Music. Licence CC0 1.0 (domaine public). Source : https://commons.wikimedia.org/wiki/File:Loyalty_Freak_Music_-_13_-_Work.ogg
-lofi-softly.mp3 : « Loyalty Freak Music - 06 - Softly », Loyalty Freak Music. Licence CC0 1.0 (domaine public). Source : https://commons.wikimedia.org/wiki/File:Loyalty_Freak_Music_-_06_-_Softly.ogg
 lofi-old-saga.mp3 : « Loyalty Freak Music - 02 - Old Saga », Loyalty Freak Music. Licence CC0 1.0 (domaine public). Source : https://commons.wikimedia.org/wiki/File:Loyalty_Freak_Music_-_02_-_Old_Saga.ogg
 lofi-luisalvaz.mp3 : « Lofi music 001 », Luisalvaz. Licence CC0 1.0 (domaine public). Source : https://commons.wikimedia.org/wiki/File:Lofi_music_001.wav
 folk-sweet-sun.mp3 : « Loyalty Freak Music - 04 - Sweet Sun », Loyalty Freak Music. Licence CC0 1.0 (domaine public). Source : https://commons.wikimedia.org/wiki/File:Loyalty_Freak_Music_-_04_-_Sweet_Sun.ogg
 folk-hug-convoy.mp3 : « Loyalty Freak Music - 02 - Hug Convoy », Loyalty Freak Music. Licence CC0 1.0 (domaine public). Source : https://commons.wikimedia.org/wiki/File:Loyalty_Freak_Music_-_02_-_Hug_Convoy.ogg
 folk-yippee.mp3 : « Loyalty Freak Music - 08 - Yippee », Loyalty Freak Music. Licence CC0 1.0 (domaine public). Source : https://commons.wikimedia.org/wiki/File:Loyalty_Freak_Music_-_08_-_Yippee_.ogg
 entrainant-roller-fever.mp3 : « Loyalty Freak Music - 01 - Roller Fever », Loyalty Freak Music. Licence CC0 1.0 (domaine public). Source : https://commons.wikimedia.org/wiki/File:Loyalty_Freak_Music_-_01_-_Roller_Fever.ogg
+
+Ajoutés le 01/01/2027 (licence CC0 vérifiée sur Wikimedia Commons, volume harmonisé) :
+lfm-go-to-the-picnic.mp3 : « Loyalty Freak Music - 01 - Go to the Picnic », Loyalty Freak Music. Licence CC0 1.0 (domaine public). Source : https://commons.wikimedia.org/wiki/File:Loyalty_Freak_Music_-_01_-_Go_to_the_Picnic.ogg
+lfm-once-more-with-you.mp3 : « Loyalty Freak Music - 01 - Once more with you », Loyalty Freak Music. Licence CC0 1.0 (domaine public). Source : https://commons.wikimedia.org/wiki/File:Loyalty_Freak_Music_-_01_-_Once_more_with_you.ogg
+lfm-sunglasses.mp3 : « Loyalty Freak Music - 01 - Sunglasses », Loyalty Freak Music. Licence CC0 1.0 (domaine public). Source : https://commons.wikimedia.org/wiki/File:Loyalty_Freak_Music_-_01_-_Sunglasses.ogg
+lfm-sweet-you.mp3 : « Loyalty Freak Music - 01 - Sweet You », Loyalty Freak Music. Licence CC0 1.0 (domaine public). Source : https://commons.wikimedia.org/wiki/File:Loyalty_Freak_Music_-_01_-_Sweet_You.ogg
+lfm-friend-to-friend.mp3 : « Loyalty Freak Music - 02 - Friend to friend », Loyalty Freak Music. Licence CC0 1.0 (domaine public). Source : https://commons.wikimedia.org/wiki/File:Loyalty_Freak_Music_-_02_-_Friend_to_friend.ogg
+lfm-chillin-with-a-drink-at-the-club.mp3 : « Loyalty Freak Music - 03 - Chillin with a drink at the club », Loyalty Freak Music. Licence CC0 1.0 (domaine public). Source : https://commons.wikimedia.org/wiki/File:Loyalty_Freak_Music_-_03_-_Chillin_with_a_drink_at_the_club.ogg
+lfm-ice-cream-with-you.mp3 : « Loyalty Freak Music - 05 - Ice Cream with you », Loyalty Freak Music. Licence CC0 1.0 (domaine public). Source : https://commons.wikimedia.org/wiki/File:Loyalty_Freak_Music_-_05_-_Ice_Cream_with_you.ogg
+lfm-traveling-in-your-mind.mp3 : « Loyalty Freak Music - 05 - Traveling in your mind », Loyalty Freak Music. Licence CC0 1.0 (domaine public). Source : https://commons.wikimedia.org/wiki/File:Loyalty_Freak_Music_-_05_-_Traveling_in_your_mind.ogg
+lfm-softly.mp3 : « Loyalty Freak Music - 06 - Softly », Loyalty Freak Music. Licence CC0 1.0 (domaine public). Source : https://commons.wikimedia.org/wiki/File:Loyalty_Freak_Music_-_06_-_Softly.ogg
+lfm-take-a-break.mp3 : « Loyalty Freak Music - 06 - Take A Break », Loyalty Freak Music. Licence CC0 1.0 (domaine public). Source : https://commons.wikimedia.org/wiki/File:Loyalty_Freak_Music_-_06_-_Take_A_Break.ogg
