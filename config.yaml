@@ -76,13 +76,13 @@ nb_images_ia: 5
 
 video:
   duree_image_seule: 10    # secondes, quand il n'y a qu'une image
-  duree_par_image: 7       # secondes par image dans un diaporama ou un montage (3 images = 21 s)
+  duree_par_image: 5       # secondes par image dans un diaporama ou un montage (3 images = 15 s)
   transition: 0.6          # fondu enchaîné, pris sur la durée de l'image suivante
   duree_plan_ia: 4         # vidéos animées à partir d'images IA : secondes par plan (5 plans = 20 s)
   transition_ia: 0.7       # transitions variées entre ces plans (glissé, fondu, ouverture...)
   volume_musique: 0.8      # 1 = volume d'origine du morceau
   texte_ecran: true        # accroche affichée en gros au début de chaque vidéo
-  duree_texte_ecran: 5     # secondes
+  duree_texte_ecran: 3     # secondes
   position_texte_ecran: 0.09  # hauteur du texte (0 = tout en haut, 0.5 = milieu)
   taille_texte_ecran: 50    # taille maximale de la police (avant : 80)
   flou_arriere_plan: 12      # vraies vidéos : centre net, bords floutés (0 = aucun, 8 = léger, 14 = plus marqué)
