@@ -17,7 +17,7 @@ Publie chaque jour à **18 h (heure de Paris)** un post sur Instagram et TikTok 
 |---|---|
 | Publier une vraie photo | Je la dépose dans `photos/a_publier/` (app GitHub ou site). Optionnel : une note `.txt` du même nom. |
 | Publier une vraie vidéo | Je dépose la vidéo (mp4, mov…) dans `photos/a_publier/`. Elle part en post (vidéo dans le fil), Story et TikTok. Musique du dossier `musiques/` par défaut ; `son: original` dans la note garde son propre son. |
-| Publier plusieurs photos ensemble | Je les mets dans un **dossier** dans `photos/a_publier/` (ex. `03_atelier/`), avec une note `.txt` optionnelle. Carrousel + **Reel** sur Instagram, diaporama sur TikTok. Le dossier peut aussi contenir des vidéos. |
+| Publier plusieurs photos ensemble | Je les mets dans un **dossier** dans `photos/a_publier/` (ex. `03_atelier/`), avec une note `.txt` optionnelle. Carrousel + **Reel** sur Instagram, diaporama sur TikTok. Le dossier peut aussi contenir des vidéos : le Reel, TikTok et les Stories enchaînent alors photos et vidéos **dans l'ordre des noms de fichiers** (le carrousel garde les photos seules). |
 | Plusieurs images IA par post | `nb_images_ia: 3` dans `config.yaml`. |
 | Ajouter de la musique | Je dépose des morceaux **libres de droits (CC0)** dans `musiques/`. Voir `musiques/LISEZ-MOI.txt`. |
 | Choisir l'ordre des photos | Je préfixe les noms : `01_...`, `02_...` (ordre alphabétique). |

@@ -184,10 +184,11 @@ POLICES = ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
 
 
 def _blocs(lignes: list) -> list:
-    """Texte à l'écran : une liste de lignes (affichée au début) ou des blocs [(début en s, lignes), ...]."""
-    if lignes and isinstance(lignes[0], (tuple, list)) and len(lignes[0]) == 2 and isinstance(lignes[0][1], list):
-        return [(float(a), l) for a, l in lignes if l]
-    return [(0.0, lignes)] if lignes else []
+    """Texte à l'écran : une liste de lignes (affichée au début) ou des blocs [(début, lignes)] ou
+    [(début, lignes, fin)] : fin = instant où l'élément se termine (le texte ne déborde pas sur le suivant)."""
+    if lignes and isinstance(lignes[0], (tuple, list)) and len(lignes[0]) in (2, 3) and isinstance(lignes[0][1], list):
+        return [(float(b[0]), b[1], float(b[2]) if len(b) == 3 else None) for b in lignes if b[1]]
+    return [(0.0, lignes, None)] if lignes else []
 
 
 def _filtres_texte(lignes: list, cfg_video: dict, dossier: Path) -> str | None:
@@ -201,12 +202,13 @@ def _filtres_texte(lignes: list, cfg_video: dict, dossier: Path) -> str | None:
         if police is None:
             print("::warning title=Texte à l'écran::aucune police trouvée, vidéo sans texte.")
         return None
-    d = float(cfg_video.get("duree_texte_ecran", 3.5))
+    d_max = float(cfg_video.get("duree_texte_ecran", 3.5))
     position = float(cfg_video.get("position_texte_ecran", 0.09))   # fraction de la hauteur, depuis le haut
     # Fichiers copiés dans un dossier de travail : évite les soucis d'échappement des chemins dans ffmpeg.
     shutil.copy(police, dossier / "police.ttf")
     filtres = []
-    for b, (debut, bloc) in enumerate(blocs):
+    for b, (debut, bloc, fin) in enumerate(blocs):
+        d = max(1.0, min(d_max, (fin - debut - 0.3) if fin else d_max))
         morceaux = [l for ligne in bloc for l in textwrap.wrap(ligne, 36)][:4]
         if not morceaux:
             continue
@@ -224,7 +226,8 @@ def _filtres_texte(lignes: list, cfg_video: dict, dossier: Path) -> str | None:
     return ",".join(filtres) or None
 
 
-def flouter_arriere_plan(video: Path, sortie: Path, cfg_video: dict, lignes: list | None = None) -> Path:
+def flouter_arriere_plan(video: Path, sortie: Path, cfg_video: dict, lignes: list | None = None,
+                         plages: list | None = None) -> Path:
     """Garde net le centre de l'image (là où se passe l'action) et floute progressivement les bords,
     comme un arrière-plan de portrait. Force : flou_arriere_plan (0 = rien, 10 = léger, 20 = fort)."""
     force = float(cfg_video.get("flou_arriere_plan", 0) or 0)
@@ -245,7 +248,9 @@ def flouter_arriere_plan(video: Path, sortie: Path, cfg_video: dict, lignes: lis
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(video.resolve()), "-loop", "1", "-i", "masque.png",
                         "-filter_complex",
                         f"[0:v]split[net][b];[b]gblur=sigma={force:.1f}[flou];[1:v]format=gray,scale=iw:ih[m];"
-                        "[flou][m]alphamerge[fa];[net][fa]overlay=shortest=1,format=yuv420p"
+                        "[flou][m]alphamerge[fa];[net][fa]overlay=shortest=1"
+                        + (":enable='" + "+".join(f"between(t,{a:.3f},{b:.3f})" for a, b in plages) + "'"
+                           if plages else "") + ",format=yuv420p"
                         + (f",{texte}" if texte else "") + "[v]",
                         "-map", "[v]", "-map", "0:a?", *ENCODAGE, "-c:a", "copy", "-movflags", "+faststart",
                         str(sortie.resolve())], check=True, cwd=tmp)

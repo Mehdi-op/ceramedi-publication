@@ -343,11 +343,12 @@ autres phrases, autres hashtags), qui décrivent ce que montre CETTE publication
 Les {nb_extraits} dernières images sont des extraits de la VIDÉO, dans l'ordre chronologique."""
         if video_a_part:
             video += """
-- « legende_video » (Reel de la vidéo) et « legende_tiktok_video » : décrivent ce qui se passe dans
-  la vidéo (le geste, l'étape, la matière), uniquement ce qui est visible. Ne décris pas la vidéo
-  dans les légendes des photos, ni les photos dans celles de la vidéo."""
+- « legende_video » (Reel) et « legende_tiktok_video » : le Reel est UN montage qui enchaîne les photos
+  et les vidéos dans l'ordre du dossier. Raconte ce déroulé en suivant cet ordre (par exemple la matière,
+  puis le geste, puis la pièce obtenue), uniquement ce qui est visible, avec d'autres phrases que le
+  carrousel. Ne décris pas les gestes des vidéos dans les légendes du carrousel."""
             champ_video += f''',
-  "legende_video": "200 à 600 caractères : accroche propre à la vidéo, ce qu'on y voit, puis l'appel à l'action",
+  "legende_video": "200 à 600 caractères : accroche propre au Reel, le déroulé photos et vidéos dans l'ordre, puis l'appel à l'action",
   "legende_tiktok_video": "100 à 300 caractères : ce qu'on voit dans la vidéo, puis : {court}",
   "hashtags_video": ["3 à 5 hashtags propres à la vidéo (geste, technique montrée), différents des autres listes"]'''
         else:

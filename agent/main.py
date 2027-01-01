@@ -41,7 +41,7 @@ def _est_media(p: Path) -> bool:
 def lisible(texte_ecran: list) -> str:
     """Texte à l'écran pour les journaux : lignes, ou blocs [(début, lignes)] d'un montage de vidéos."""
     if texte_ecran and isinstance(texte_ecran[0], tuple):
-        return " | ".join(f"{d:.0f} s : " + " / ".join(l) for d, l in texte_ecran)
+        return " | ".join(f"{b[0]:.0f} s : " + " / ".join(b[1]) for b in texte_ecran)
     return " / ".join(texte_ecran)
 
 
@@ -228,7 +228,7 @@ def main() -> int:
         reel_ig = "reel" in cfg_ig_.get("formats", []) and genre in cfg_ig_.get("reel_si", ["video", "serie"])
         contenu = texte.depuis_photos(cfg, produits, apercus_ia, note_ia, hist,
                                       nb_extraits=min(len(apercus_ia), par_video * len(videos)) if videos else 0,
-                                      reel_photos=bool(reel_ig and photos and (len(photos) > 1 or videos)),
+                                      reel_photos=bool(reel_ig and len(photos) > 1 and not videos),
                                       nb_videos=max(1, len(videos)))
         produit_nom, pilier = contenu.get("produit"), genre
     else:
@@ -298,47 +298,52 @@ def main() -> int:
     garder_son = son == "original" or (son != "musique" and not cfg_video.get("musique_sur_videos", True))
     if not musique and son != "aucun":
         garder_son = True          # pas de musique disponible : on garde le son d'origine
-    musique_choisie = musique
-    # Photos + vidéo : le diaporama des photos prend un autre morceau que la vidéo.
-    musique_photos = None
-    if videos and photos and son != "aucun":
-        if en_attente and en_attente.get("musique_photos") and (MUSIQUES / en_attente["musique_photos"]).exists():
-            musique_photos = MUSIQUES / en_attente["musique_photos"]
-        else:
-            musique_photos = visuels.choisir_musique(
-                MUSIQUES, deja_utilisees + ([musique_choisie.name] if musique_choisie else []))
+    musique_photos = None   # photos + vidéos : un seul montage, une seule musique
 
-    # video : la vidéo du Reel et de TikTok. S'il y a de vraies vidéos, c'est elles seules (les photos
-    # vont dans le carrousel et dans une Story à part) ; sinon le diaporama des photos.
+    # video : la vidéo du Reel, de TikTok et des Stories. Photos et vidéos : un montage dans l'ordre du dossier ;
+    # vidéos seules : elles, enchaînées ; photos seules ou images IA : le diaporama.
     sortie_videos = dossier if test else temp
     video = sortie_videos / f"{aujourdhui}.mp4"
     diaporama = None                 # Story des photos, publiée avant celle(s) de la vidéo
-    if len(videos) == 1:
+    debuts_videos, plages_videos = [], []   # début de chaque vidéo (sa légende) et plages à flouter
+    fin_premier = None
+    if videos and photos:
+        # Photos et vidéos : UN montage dans l'ordre du dossier (photo, vidéo, photo...), une seule musique.
+        debuts = []
+        montage.montage(fichiers, dict(zip(photos, images_tk)), video, musique, cfg_video, debuts)
+        duree_max = float(cfg_video.get("duree_max_video", 90))
+        for k, (f, debut) in enumerate(zip(fichiers, debuts)):
+            if montage.est_video(f):
+                debuts_videos.append(debut)
+                plages_videos.append((debut, debut + min(montage.infos_video(f)[0], duree_max)))
+        fin_premier = debuts[1] if len(debuts) > 1 else None   # l'accroche reste sur le premier élément
+        print("Montage unique : " + " → ".join(f.name for f in fichiers))
+    elif len(videos) == 1:
         montage.video_seule(videos[0], video, musique, cfg_video, garder_son)
         if garder_son and montage.infos_video(videos[0])[1] and not photos:
             musique = None         # pour l'historique : c'est le son d'origine qui est utilisé
-    elif videos:
-        debuts_videos = []          # instant où commence chaque vidéo : sa légende s'affiche à ce moment-là
+    elif videos:               # instant où commence chaque vidéo : sa légende s'affiche à ce moment-là
         montage.montage(videos, {}, video, musique, cfg_video, debuts_videos)   # vidéos enchaînées, musique sur l'ensemble
     else:   # images IA : vidéo animée (mouvements de caméra variés) ; vraies photos : diaporama posé
         visuels.creer_video(images_tk, video, musique, cfg_video, dynamique=(source == "ia"))
-    if videos and images_tk:
-        diaporama = sortie_videos / f"{aujourdhui}_photos.mp4"
-        visuels.creer_video(images_tk, diaporama, musique_photos, cfg_video)
     print(f"Son : {musique.name if musique else ('son d’origine' if garder_son else 'aucun')}"
           + (f" ; photos : {musique_photos.name if musique_photos else 'aucun'}" if diaporama else ""))
     accroche_ecran = texte.texte_ecran(contenu, produits, produit_nom)
     # Sur une vraie vidéo : 2 lignes qui décrivent ce qui s'y passe. Sur un diaporama : produit et format.
     texte_sur_video = (texte.texte_video(contenu) if videos else []) or accroche_ecran
-    if len(videos) > 1:   # plusieurs vidéos enchaînées : une légende au début de chacune
-        blocs = [(debut, lignes) for debut, lignes in zip(debuts_videos, texte.textes_videos(contenu, len(videos)))
-                 if lignes]
+    if len(videos) > 1 or (videos and photos):   # montage : une légende au début de chaque vidéo
+        fins = [b for _, b in plages_videos] or [None] * len(debuts_videos)
+        blocs = [(debut, lignes, fin) for debut, lignes, fin
+                 in zip(debuts_videos, texte.textes_videos(contenu, len(videos)), fins) if lignes]
+        if photos and not montage.est_video(fichiers[0]):   # montage qui s'ouvre sur une photo : produit et format
+            blocs = [(0.0, accroche_ecran, fin_premier)] + blocs
         texte_sur_video = blocs or texte_sur_video
     texte_fait = False
     if videos and float(cfg_video.get("flou_arriere_plan", 0) or 0) > 0:   # vraie vidéo : bords légèrement flous
         floue = video.with_name(video.stem + "_flou.mp4")
         lignes_flou = texte_sur_video if cfg_video.get("texte_ecran", True) else None
-        montage.flouter_arriere_plan(video, floue, cfg_video, lignes_flou).replace(video)
+        montage.flouter_arriere_plan(video, floue, cfg_video, lignes_flou,
+                                     plages_videos if photos else None).replace(video)   # photos : pas de flou
         texte_fait = bool(lignes_flou)     # accroche ajoutée dans le même passage que le flou
     if cfg_video.get("texte_ecran", True):
         for v, lignes in ((None if texte_fait else video, texte_sur_video), (diaporama, accroche_ecran)):
@@ -360,7 +365,7 @@ def main() -> int:
     reels = ([diaporama] if diaporama else []) + [video_reel]
     # Légende de chaque vidéo : le diaporama des photos et la vraie vidéo ont chacun la leur.
     legende_reel = {str(r): leg["video"] if (videos and r == video_reel) else leg["reel_photos"] for r in reels}
-    legende_tk = {str(r): leg["tiktok_video"] if (videos and diaporama and r == video_reel) else leg["tiktok"]
+    legende_tk = {str(r): leg["tiktok_video"] if (videos and photos and r == video_reel) else leg["tiktok"]
                   for r in reels}
     cfg_ig = cfg.get("instagram", {})
     formats_ig = list(cfg_ig.get("formats", ["post", "reel", "story"]))
