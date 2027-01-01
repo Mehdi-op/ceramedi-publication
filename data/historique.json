@@ -17,5 +17,79 @@
     "instagram_post": "17936048739427927",
     "instagram_story": "18159664492466522",
     "publie": true
+  },
+  {
+    "date": "2027-01-01",
+    "heure": "19:45",
+    "source": "photo",
+    "genre": "serie",
+    "pilier": "serie",
+    "formule": "étapes",
+    "produit": "SG Blanc PO",
+    "sujet": "Présentation de la poudre pour coulage SG Blanc PO et de son utilisation en atelier",
+    "photo": "SG_Blanc_PO",
+    "images_ia": null,
+    "musique": "folk-hug-convoy.mp3",
+    "musique_photos": "entrainant-roller-fever.mp3",
+    "medias": [
+      "medias/2027-01-01_1.jpg",
+      "medias/2027-01-01_2.jpg",
+      "medias/2027-01-01_3.jpg"
+    ],
+    "contenu": {
+      "sujet": "Présentation de la poudre pour coulage SG Blanc PO et de son utilisation en atelier",
+      "produit": "SG Blanc PO",
+      "formule": "étapes",
+      "legende_instagram": "Réaliser vos pièces par coulage avec la poudre SG Blanc PO.\n\nDe la matière première à la pièce en céramique, découvrez le format sac de 25 kg de SG Blanc PO pour vos travaux de coulage. Cette pâte faïence claire SG Blanc en poudre vous permet d'obtenir une cuisson blanc crème.\n\nPour préparer vos pièces dans votre atelier, cette poudre se dissout pour obtenir la barbotine nécessaire au remplissage des moules en plâtre. Vous profitez d'une matière adaptée au coulage pour vos créations, que vous travailliez en atelier, en tant qu'artisan ou en amateur.\n\nCommande sur WhatsApp : écrivez-nous en message privé ou rendez-vous sur ceramedi.com.",
+      "legende_tiktok": "La poudre SG Blanc PO en sac de 25 kg pour le coulage.\n\nPréparez votre barbotine pour vos pièces en faïence claire.\n\nCommande sur WhatsApp, lien en bio.",
+      "texte_ecran": [
+        "Poudre pour coulage SG Blanc PO",
+        "Format sac de 25 kg"
+      ],
+      "hashtags": [
+        "#ceramedi",
+        "#faience",
+        "#coulage",
+        "#poterie",
+        "#tunisie"
+      ],
+      "legende_reel_photos": "L'aspect de la poudre SG Blanc PO avant préparation.\n\nCette matière première se présente en sac de 25 kg et s'utilise pour le coulage en vue d'une cuisson blanc crème.\n\nCommande sur WhatsApp : écrivez-nous en message privé ou rendez-vous sur ceramedi.com.",
+      "hashtags_reel_photos": [
+        "#matierespremieres",
+        "#barbotine",
+        "#atelierceramique",
+        "#ceramiquetunisie"
+      ],
+      "legende_video": "Le remplissage des moules lors de l'étape de coulage.\n\nVous voyez ici la manipulation de la barbotine issue de la poudre SG Blanc PO dans l'atelier, permettant de façonner vos pièces par coulée dans les moules en plâtre.\n\nCommande sur WhatsApp : écrivez-nous en message privé ou rendez-vous sur ceramedi.com.",
+      "legende_tiktok_video": "Remplissage des moules avec la barbotine SG Blanc PO.\n\nCommande sur WhatsApp, lien en bio.",
+      "hashtags_video": [
+        "#coulageceramique",
+        "#moule",
+        "#barbotine",
+        "#artisanatceramique"
+      ],
+      "texte_video": [
+        "Versement de la barbotine",
+        "Dans les moules en plâtre"
+      ]
+    },
+    "instagram_reel_erreur": "POST https://rupload.facebook.com/ig-api-upload/v27.0/17875704675659910 : HTTP 400 {\"debug_info\":{\"retriable\":false,\"type\":\"ProcessingFailedError\",\"message\":\"Request processing failed\"}}",
+    "instagram_post": "18108890153038730",
+    "instagram_story_ids": [
+      "17912053665352355",
+      "18113524169364343",
+      "17967763283998162",
+      "18118956584166361"
+    ],
+    "instagram_story": [
+      "17912053665352355",
+      "18113524169364343",
+      "17967763283998162",
+      "18118956584166361"
+    ],
+    "publie": true,
+    "a_rattraper": [
+      "instagram_reel"
+    ]
   }
 ]
