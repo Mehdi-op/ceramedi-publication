@@ -38,6 +38,13 @@ def _est_media(p: Path) -> bool:
     return _est_image(p) or montage.est_video(p)
 
 
+def lisible(texte_ecran: list) -> str:
+    """Texte à l'écran pour les journaux : lignes, ou blocs [(début, lignes)] d'un montage de vidéos."""
+    if texte_ecran and isinstance(texte_ecran[0], tuple):
+        return " | ".join(f"{d:.0f} s : " + " / ".join(l) for d, l in texte_ecran)
+    return " / ".join(texte_ecran)
+
+
 def prochaines_photos(nom: str = "") -> tuple[Path, list, str] | None:
     """Prochain élément de photos/a_publier/ : une photo, une vidéo, ou un dossier (série publiée ensemble).
     nom : élément imposé (essai), sinon le premier par ordre alphabétique.
@@ -209,8 +216,9 @@ def main() -> int:
         print(f"Contenu réel : {element.name} ({len(photos)} photo(s), {len(videos)} vidéo(s), {genre})")
         images = [visuels.ouvrir_photo(f) for f in photos]
         apercus_ia = list(images)
+        par_video = 4 if len(videos) <= 2 else max(2, 8 // len(videos))   # 10 images au plus pour l'IA
         for v in videos:
-            apercus_ia += montage.images_de_video(v, 4)
+            apercus_ia += montage.images_de_video(v, par_video)
         note_ia = note + f"\n[Nom du fichier ou du dossier déposé : « {element.stem} » ; il désigne souvent le produit.]"
         if videos:
             note_ia += (f"\n[Contenu publié : {len(photos)} photo(s) et {len(videos)} vidéo(s). "
@@ -219,8 +227,9 @@ def main() -> int:
         cfg_ig_ = cfg.get("instagram", {})
         reel_ig = "reel" in cfg_ig_.get("formats", []) and genre in cfg_ig_.get("reel_si", ["video", "serie"])
         contenu = texte.depuis_photos(cfg, produits, apercus_ia, note_ia, hist,
-                                      nb_extraits=min(len(apercus_ia), 4 * len(videos)),
-                                      reel_photos=bool(reel_ig and photos and (len(photos) > 1 or videos)))
+                                      nb_extraits=min(len(apercus_ia), par_video * len(videos)) if videos else 0,
+                                      reel_photos=bool(reel_ig and photos and (len(photos) > 1 or videos)),
+                                      nb_videos=max(1, len(videos)))
         produit_nom, pilier = contenu.get("produit"), genre
     else:
         source, genre, element, photos, videos, fichiers, consignes = "ia", "ia", None, [], [], [], {}
@@ -309,7 +318,8 @@ def main() -> int:
         if garder_son and montage.infos_video(videos[0])[1] and not photos:
             musique = None         # pour l'historique : c'est le son d'origine qui est utilisé
     elif videos:
-        montage.montage(videos, {}, video, musique, cfg_video)   # vidéos enchaînées, musique sur l'ensemble
+        debuts_videos = []          # instant où commence chaque vidéo : sa légende s'affiche à ce moment-là
+        montage.montage(videos, {}, video, musique, cfg_video, debuts_videos)   # vidéos enchaînées, musique sur l'ensemble
     else:   # images IA : vidéo animée (mouvements de caméra variés) ; vraies photos : diaporama posé
         visuels.creer_video(images_tk, video, musique, cfg_video, dynamique=(source == "ia"))
     if videos and images_tk:
@@ -320,6 +330,10 @@ def main() -> int:
     accroche_ecran = texte.texte_ecran(contenu, produits, produit_nom)
     # Sur une vraie vidéo : 2 lignes qui décrivent ce qui s'y passe. Sur un diaporama : produit et format.
     texte_sur_video = (texte.texte_video(contenu) if videos else []) or accroche_ecran
+    if len(videos) > 1:   # plusieurs vidéos enchaînées : une légende au début de chacune
+        blocs = [(debut, lignes) for debut, lignes in zip(debuts_videos, texte.textes_videos(contenu, len(videos)))
+                 if lignes]
+        texte_sur_video = blocs or texte_sur_video
     texte_fait = False
     if videos and float(cfg_video.get("flou_arriere_plan", 0) or 0) > 0:   # vraie vidéo : bords légèrement flous
         floue = video.with_name(video.stem + "_flou.mp4")
@@ -332,7 +346,7 @@ def main() -> int:
                 avec_texte = v.with_name(v.stem + "_texte.mp4")
                 if montage.ajouter_texte_ecran(v, lignes, avec_texte, cfg_video) == avec_texte:
                     avec_texte.replace(v)      # même nom de fichier, version avec le texte
-        print(f"Texte à l'écran : vidéo « {' / '.join(texte_sur_video)} »"
+        print(f"Texte à l'écran : vidéo « {lisible(texte_sur_video)} »"
               + (f", photos « {' / '.join(accroche_ecran)} »" if diaporama else ""))
     # Stories : d'abord les photos (s'il y a aussi une vidéo), puis la vidéo, découpée en parties de 59 s max.
     stories = ([diaporama] if diaporama else []) + montage.decouper(video, sortie_videos, 59)
@@ -362,7 +376,7 @@ def main() -> int:
                 apercu += f"\n\n---\nReel {r.name} :\n{legende_reel[str(r)]}"
         for r in reels:
             apercu += f"\n\n---\nTikTok {r.name} :\n{legende_tk[str(r)]}"
-        apercu += f"\n\n---\nFormule : {contenu.get('formule')}\nTexte à l'écran : {' / '.join(texte_sur_video)}"
+        apercu += f"\n\n---\nFormule : {contenu.get('formule')}\nTexte à l'écran : {lisible(texte_sur_video)}"
         if diaporama:
             apercu += f"\nTexte à l'écran (diaporama des photos) : {' / '.join(accroche_ecran)}"
         apercu += f"\nContenu : {genre}\nFormats Instagram : {formats_ig}\nMusique : {musique.name if musique else 'aucune'}"

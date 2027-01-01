@@ -102,10 +102,12 @@ def _clip_video(video: Path, sortie: Path, duree_max: float) -> float:
     return duree
 
 
-def montage(elements: list, images_tk: dict, sortie: Path, musique: Path | None, cfg_video: dict) -> Path:
+def montage(elements: list, images_tk: dict, sortie: Path, musique: Path | None, cfg_video: dict,
+            debuts: list | None = None) -> Path:
     """Série mêlant photos et vidéos : les photos restent duree_par_image secondes (avec zoom),
     les vidéos gardent leur durée, fondus enchaînés entre chaque plan, musique sur l'ensemble.
-    images_tk : chemin de la photo d'origine → image déjà mise en 9:16."""
+    images_tk : chemin de la photo d'origine → image déjà mise en 9:16.
+    debuts : si une liste est donnée, y ajoute l'instant (s) où commence chaque élément dans le montage."""
     t = float(cfg_video.get("transition", 0.6))
     d = float(cfg_video.get("duree_par_image", 5))
     duree_max = float(cfg_video.get("duree_max_video", 90))
@@ -126,8 +128,12 @@ def montage(elements: list, images_tk: dict, sortie: Path, musique: Path | None,
         for c in clips:
             cmd += ["-i", str(c)]
         filtres, precedent, decalage = [], "0:v", 0.0
+        if debuts is not None:
+            debuts.append(0.0)
         for i in range(1, n):
             decalage += durees[i - 1] - t
+            if debuts is not None:
+                debuts.append(round(decalage + t / 2, 3))
             filtres.append(f"[{precedent}][{i}:v]xfade=transition=fade:duration={t}:offset={decalage:.3f}[x{i}]")
             precedent = f"x{i}"
         if musique:
@@ -177,32 +183,45 @@ POLICES = ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
            "C:/Windows/Fonts/arialbd.ttf"]
 
 
+def _blocs(lignes: list) -> list:
+    """Texte à l'écran : une liste de lignes (affichée au début) ou des blocs [(début en s, lignes), ...]."""
+    if lignes and isinstance(lignes[0], (tuple, list)) and len(lignes[0]) == 2 and isinstance(lignes[0][1], list):
+        return [(float(a), l) for a, l in lignes if l]
+    return [(0.0, lignes)] if lignes else []
+
+
 def _filtres_texte(lignes: list, cfg_video: dict, dossier: Path) -> str | None:
-    """Filtres drawtext de l'accroche (police et lignes copiées dans dossier, à utiliser comme cwd de ffmpeg)."""
+    """Filtres drawtext de l'accroche (police et lignes copiées dans dossier, à utiliser comme cwd de ffmpeg).
+    lignes : lignes affichées au début, ou blocs [(début, lignes)] : une légende au début de chaque vidéo."""
     import shutil
     import textwrap
     police = next((p for p in POLICES if Path(p).exists()), None)
-    if not lignes or police is None:
+    blocs = _blocs(lignes)
+    if not blocs or police is None:
         if police is None:
             print("::warning title=Texte à l'écran::aucune police trouvée, vidéo sans texte.")
         return None
-    morceaux = [l for ligne in lignes for l in textwrap.wrap(ligne, 36)][:4]
-    plus_longue = max(len(l) for l in morceaux)
-    taille = max(28, min(int(cfg_video.get("taille_texte_ecran", 50)), int(1000 / (0.56 * plus_longue))))
-    pas = int(taille * 1.55)
     d = float(cfg_video.get("duree_texte_ecran", 3.5))
     position = float(cfg_video.get("position_texte_ecran", 0.09))   # fraction de la hauteur, depuis le haut
-    alpha = f"if(lt(t,0.3),t/0.3,if(lt(t,{d - 0.4}),1,max(0,({d}-t)/0.4)))"
     # Fichiers copiés dans un dossier de travail : évite les soucis d'échappement des chemins dans ffmpeg.
     shutil.copy(police, dossier / "police.ttf")
     filtres = []
-    for i, morceau in enumerate(morceaux):   # une ligne = un drawtext centré, avec son fond
-        (dossier / f"l{i}.txt").write_bytes(morceau.encode("utf-8"))
-        filtres.append(
-            f"drawtext=fontfile=police.ttf:textfile=l{i}.txt:fontcolor=white:fontsize={taille}:"
-            f"box=1:boxcolor=black@0.5:boxborderw=18:x=(w-text_w)/2:y=h*{position}+{i * pas}:"
-            f"enable='between(t,0,{d})':alpha='{alpha}'")
-    return ",".join(filtres)
+    for b, (debut, bloc) in enumerate(blocs):
+        morceaux = [l for ligne in bloc for l in textwrap.wrap(ligne, 36)][:4]
+        if not morceaux:
+            continue
+        plus_longue = max(len(l) for l in morceaux)
+        taille = max(28, min(int(cfg_video.get("taille_texte_ecran", 50)), int(1000 / (0.56 * plus_longue))))
+        pas = int(taille * 1.55)
+        u = f"(t-{debut:.3f})"
+        alpha = f"if(lt({u},0.3),{u}/0.3,if(lt({u},{d - 0.4}),1,max(0,({d}-{u})/0.4)))"
+        for i, morceau in enumerate(morceaux):   # une ligne = un drawtext centré, avec son fond
+            (dossier / f"l{b}_{i}.txt").write_bytes(morceau.encode("utf-8"))
+            filtres.append(
+                f"drawtext=fontfile=police.ttf:textfile=l{b}_{i}.txt:fontcolor=white:fontsize={taille}:"
+                f"box=1:boxcolor=black@0.5:boxborderw=18:x=(w-text_w)/2:y=h*{position}+{i * pas}:"
+                f"enable='between(t,{debut:.3f},{debut + d:.3f})':alpha='{alpha}'")
+    return ",".join(filtres) or None
 
 
 def flouter_arriere_plan(video: Path, sortie: Path, cfg_video: dict, lignes: list | None = None) -> Path:

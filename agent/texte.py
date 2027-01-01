@@ -314,7 +314,7 @@ def _data_uri(image: Image.Image) -> str:
 
 
 def depuis_photos(cfg: dict, produits: list, images: list, note: str, hist: list, nb_extraits: int = 0,
-                  reel_photos: bool = False) -> dict:
+                  reel_photos: bool = False, nb_videos: int = 1) -> dict:
     """nb_extraits : les nb_extraits dernières images sont des extraits de la vraie vidéo (ordre chronologique).
     reel_photos : un Reel diaporama des photos est publié en plus du carrousel (il lui faut sa propre légende)."""
     plusieurs = len(images) > 1
@@ -354,9 +354,18 @@ Les {nb_extraits} dernières images sont des extraits de la VIDÉO, dans l'ordre
             video += """
 - Dans les légendes Instagram et TikTok, décris en une phrase ce que montre la vidéo (le geste,
   l'étape), uniquement ce qui est visible."""
-        video += """
+        if nb_videos > 1:
+            par = nb_extraits // nb_videos
+            video += f"""
+- Il y a {nb_videos} vidéos, enchaînées : les extraits vont par groupes de {par} images, vidéo 1 d'abord,
+  puis vidéo 2, etc. Rédige « textes_videos » : pour CHAQUE vidéo, dans l'ordre, 2 lignes affichées au
+  début de cette vidéo, qui disent rapidement ce qui s'y passe (chaque vidéo a son propre texte)."""
+            champ_video += f''',
+  "textes_videos": [["2 lignes de 3 à 7 mots chacune pour la vidéo 1, sans emoji ni hashtag (forme : « [geste ou étape] [produit] », puis « [où ou comment] » ; d'après ses images uniquement)", "..."], "... une paire de lignes par vidéo, {nb_videos} au total"]'''
+        else:
+            video += """
 - Rédige aussi « texte_video » : 2 lignes affichées sur la vidéo, qui disent rapidement ce qui s'y passe."""
-        champ_video += ''',
+            champ_video += ''',
   "texte_video": ["2 lignes de 3 à 7 mots chacune, sans emoji ni hashtag, qui décrivent ce qui se passe dans la vidéo (forme : « [geste ou étape] [produit] », puis « [où ou comment] » ; d'après les images uniquement)"]'''
     consigne = f"""Voici {"une série de " + str(len(images)) + " vraies photos" if plusieurs else "une vraie photo"} prise(s) par l'entreprise.
 {"Elles seront publiées ensemble (carrousel Instagram et diaporama TikTok). " if plusieurs else ""}Rédige le post qui l'accompagne.
@@ -455,6 +464,20 @@ def texte_ecran(contenu: dict, produits: list, nom: str | None) -> list:
     if isinstance(lignes, str):
         lignes = [lignes]
     return [_nettoyer(str(l)) for l in lignes if str(l).strip()][:2]
+
+
+def textes_videos(contenu: dict, nb: int) -> list:
+    """Les 2 lignes de chaque vidéo d'un montage (liste de nb listes ; vides si l'IA n'en a pas rédigé)."""
+    blocs = contenu.get("textes_videos") or []
+    sortie = []
+    for i in range(nb):
+        b = blocs[i] if i < len(blocs) else []
+        if isinstance(b, str):
+            b = [b]
+        sortie.append([_nettoyer(str(l)) for l in b if str(l).strip()][:2])
+    if nb and not sortie[0]:
+        sortie[0] = texte_video(contenu)
+    return sortie
 
 
 def texte_video(contenu: dict) -> list:
