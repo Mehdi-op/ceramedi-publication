@@ -28,6 +28,10 @@ on:
         type: choice
         options: [auto, ia]
         default: auto
+      dossier:
+        description: "Avec contenu auto : dossier de photos/a_publier/ à publier (vide = le suivant)"
+        type: string
+        default: ""
       produit:
         description: "Avec contenu ia : produit à mettre en avant (auto = rotation normale)"
         type: choice
@@ -72,6 +76,7 @@ jobs:
           RESEAUX: ${{ inputs.reseaux || 'tous' }}
           CONTENU: ${{ inputs.contenu || 'auto' }}
           PRODUIT: ${{ inputs.produit || 'auto' }}
+          DOSSIER: ${{ inputs.dossier }}
           FICHIER_SECRETS: ${{ runner.temp }}/secrets.env
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}

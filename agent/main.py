@@ -38,10 +38,16 @@ def _est_media(p: Path) -> bool:
     return _est_image(p) or montage.est_video(p)
 
 
-def prochaines_photos() -> tuple[Path, list, str] | None:
+def prochaines_photos(nom: str = "") -> tuple[Path, list, str] | None:
     """Prochain élément de photos/a_publier/ : une photo, une vidéo, ou un dossier (série publiée ensemble).
+    nom : élément imposé (essai), sinon le premier par ordre alphabétique.
     Renvoie (élément, liste des fichiers photo/vidéo, note)."""
-    for element in sorted(A_PUBLIER.iterdir(), key=lambda p: p.name.lower()):
+    elements = sorted(A_PUBLIER.iterdir(), key=lambda p: p.name.lower())
+    if nom:
+        elements = [p for p in elements if p.name.lower() == nom.lower()]
+        if not elements:
+            raise SystemExit(f"« {nom} » introuvable dans photos/a_publier/")
+    for element in elements:
         if _est_media(element):
             note = element.with_suffix(".txt")
             return element, [element], note.read_text(encoding="utf-8").strip() if note.exists() else ""
@@ -170,7 +176,8 @@ def main() -> int:
     forcer_ia = os.environ.get("CONTENU") == "ia" and (test or force)   # essai : images IA même s'il reste des photos
     if forcer_ia:
         print("::notice title=Contenu forcé::images IA (les photos de a_publier/ ne sont pas utilisées)")
-    suivant = None if (en_attente or forcer_ia) else prochaines_photos()
+    dossier_impose = os.environ.get("DOSSIER", "").strip() if (test or force) else ""
+    suivant = None if (en_attente or forcer_ia) else prochaines_photos(dossier_impose)
     fournisseurs_image = []
     cfg_video = cfg.get("video") or {}
     if en_attente:
