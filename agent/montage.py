@@ -9,7 +9,8 @@ from PIL import Image
 
 EXT_VIDEOS = {".mp4", ".mov", ".m4v", ".webm", ".avi", ".mkv"}
 FPS = 30
-ENCODAGE = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
+ENCODAGE = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-maxrate", "5M", "-bufsize", "10M",
+            "-pix_fmt", "yuv420p",
             "-color_range", "tv", "-r", str(FPS)]
 AUDIO = ["-c:a", "aac", "-b:a", "160k", "-ar", "44100", "-ac", "2"]
 

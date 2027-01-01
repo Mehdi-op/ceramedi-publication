@@ -147,7 +147,8 @@ def _envoyer_video(compte: Compte, video: Path, essais: int = 3, **champs) -> st
         except ErreurAPI as e:
             if i == essais - 1:
                 raise
-            print(f"::warning title=Envoi vidéo Instagram::essai {i + 1} refusé ({str(e)[:200]}), nouvel essai dans 30 s")
+            print(f"::warning title=Envoi vidéo Instagram::essai {i + 1} refusé pour {video.name} "
+                  f"({video.stat().st_size / 1e6:.0f} Mo) : {str(e)[-160:]} ; nouvel essai dans 30 s")
             time.sleep(30)
 
 
