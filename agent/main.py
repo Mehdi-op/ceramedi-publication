@@ -177,6 +177,7 @@ def main() -> int:
     if forcer_ia:
         print("::notice title=Contenu forcé::images IA (les photos de a_publier/ ne sont pas utilisées)")
     dossier_impose = os.environ.get("DOSSIER", "").strip() if (test or force) else ""
+    dossier_impose = "" if dossier_impose.lower() == "suivant" else dossier_impose
     suivant = None if (en_attente or forcer_ia) else prochaines_photos(dossier_impose)
     fournisseurs_image = []
     cfg_video = cfg.get("video") or {}

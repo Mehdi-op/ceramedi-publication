@@ -29,9 +29,10 @@ on:
         options: [auto, ia]
         default: auto
       dossier:
-        description: "Avec contenu auto : dossier de photos/a_publier/ à publier (vide = le suivant)"
-        type: string
-        default: ""
+        description: "Avec contenu auto : dossier de photos/a_publier/ à publier (suivant = ordre normal de la file)"
+        type: choice
+        options: [suivant, GWSG-T, K140, SG, SG_Blanc, SG_Blanc_PO, WB30PM]
+        default: suivant
       produit:
         description: "Avec contenu ia : produit à mettre en avant (auto = rotation normale)"
         type: choice
@@ -76,7 +77,7 @@ jobs:
           RESEAUX: ${{ inputs.reseaux || 'tous' }}
           CONTENU: ${{ inputs.contenu || 'auto' }}
           PRODUIT: ${{ inputs.produit || 'auto' }}
-          DOSSIER: ${{ inputs.dossier }}
+          DOSSIER: ${{ inputs.dossier != 'suivant' && inputs.dossier || '' }}
           FICHIER_SECRETS: ${{ runner.temp }}/secrets.env
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
