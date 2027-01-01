@@ -89,7 +89,7 @@ video:
   musique_sur_videos: true   # la musique remplace le son des vraies vidéos (false = garder leur son)
                            # au cas par cas, dans la note .txt : « son: original », « son: aucun »
                            # ou « musique: nom-du-morceau.mp3 »
-  duree_max_video: 90      # secondes : les vidéos plus longues sont coupées (Story : 59 s max)
+  duree_max_video: 180     # secondes, par vidéo : les vidéos plus longues sont coupées (Stories découpées en parties de 59 s)
 
 # Phrase ajoutée à la légende quand le visuel est généré par IA (vide : aucune mention).
 mention_ia: ""
