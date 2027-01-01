@@ -17,5 +17,72 @@
     "instagram_post": "17936048739427927",
     "instagram_story": "18159664492466522",
     "publie": true
+  },
+  {
+    "date": "2027-01-01",
+    "heure": "21:17",
+    "source": "photo",
+    "genre": "serie",
+    "pilier": "serie",
+    "formule": "étapes",
+    "produit": "GW/SG-T",
+    "sujet": "Présentation des étapes de mise en œuvre de la faïence GW/SG-T, de la poudre à la pièce crue.",
+    "photo": "GWSG-T",
+    "images_ia": null,
+    "musique": "lfm-traveling-in-your-mind.mp3",
+    "musique_photos": null,
+    "medias": [
+      "medias/2027-01-01_1.jpg",
+      "medias/2027-01-01_2.jpg",
+      "medias/2027-01-01_3.jpg",
+      "medias/2027-01-01_4.jpg"
+    ],
+    "contenu": {
+      "sujet": "Présentation des étapes de mise en œuvre de la faïence GW/SG-T, de la poudre à la pièce crue.",
+      "produit": "GW/SG-T",
+      "formule": "étapes",
+      "legende_instagram": "De la poudre minérale à la pièce crue avec GW/SG-T.\n\nPour les ateliers, les artisans et les amateurs, cette pâte faïence claire en poudre permet de préparer sa barbotine pour le façonnage par coulage. La matière sèche mélangée se transforme en une pâte fluide, prête à donner corps aux pièces d'atelier.\n\nUne fois la pièce façonnée et séchée, la faïence GW/SG-T présente un retrait au séchage modéré de 3,3 %. Elle cuit ensuite sur une plage thermique de 1000 à 1150 °C pour donner une teinte blanc crème.\n\nCommande sur WhatsApp : écrivez-nous en message privé ou rendez-vous sur ceramedi.com.",
+      "legende_tiktok": "De la poudre à la pièce crue avec GW/SG-T.\nCette faïence claire en poudre pour coulage offre un retrait au séchage de 3,3 % avant sa cuisson blanc crème.\nCommande sur WhatsApp, lien en bio.",
+      "texte_ecran": [],
+      "hashtags": [
+        "#faience",
+        "#coulage",
+        "#ceramique",
+        "#poterietunisie"
+      ],
+      "legende_video": "Observer les étapes de transformation de la faïence GW/SG-T.\n\nLe processus débute par la poudre de faïence claire, mélangée pour le coulage en atelier. La barbotine est ensuite versée soigneusement dans les moules en plâtre. Au terme de la prise, la pièce crue apparaît avec netteté, prête pour une cuisson entre 1000 et 1150 °C.\n\nCommande sur WhatsApp : écrivez-nous en message privé ou rendez-vous sur ceramedi.com.",
+      "legende_tiktok_video": "Coulage de la faïence GW/SG-T : versement de la barbotine dans les moules en plâtre puis découverte de la pièce crue.\nCommande sur WhatsApp, lien en bio.",
+      "hashtags_video": [
+        "#barbotine",
+        "#moulage",
+        "#argileblanche",
+        "#atelierceramique"
+      ],
+      "textes_videos": [
+        [
+          "Coulage de la faïence GW/SG-T",
+          "Remplissage régulier des moules en plâtre"
+        ],
+        [
+          "Contrôle de la pièce crue GW/SG-T",
+          "Observation du vase avant la cuisson"
+        ]
+      ]
+    },
+    "instagram_reel_erreur": "POST https://rupload.facebook.com/ig-api-upload/v27.0/17875713783659910 : HTTP 400 {\"debug_info\":{\"retriable\":false,\"type\":\"ProcessingFailedError\",\"message\":\"Request processing failed\"}}",
+    "instagram_post_erreur": "POST https://graph.facebook.com/v23.0/17841479797271345/media_publish : HTTP 403 {\"error\":{\"message\":\"Application request limit reached\",\"code\":4,\"type\":\"OAuthException\",\"error_subcode\":2207051,\"is_transient\":false,\"error_user_msg\":\"نحن نقيد بعض الأنشطة لحماية مجتمعنا. أخبرنا إذا كنت تعتقد إننا قد قمنا بذلك عن طريق الخطأ.\",\"error_user_title\":\"تم حظر الإجراء\",\"fbtrace_id\":\"A8ROhvkmTgRGgqZrpPCPnRI\"}}",
+    "instagram_story_ids": [
+      "18033881525928615",
+      "18023020637748140"
+    ],
+    "instagram_story": [
+      "18033881525928615",
+      "18023020637748140"
+    ],
+    "publie": true,
+    "a_rattraper": [
+      "instagram_post",
+      "instagram_reel"
+    ]
   }
 ]
