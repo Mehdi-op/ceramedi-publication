@@ -90,7 +90,7 @@ video:
                            # au cas par cas, dans la note .txt : « son: original », « son: aucun »
                            # ou « musique: nom-du-morceau.mp3 »
   duree_max_video: 180     # secondes, par vidéo : les vidéos plus longues sont coupées (Stories découpées en parties de 59 s)
-  duree_max_reel: 88       # secondes : Reel et TikTok limités, avec une marge sous les 90 s de l'API Instagram
+  duree_max_reel: 59       # secondes : Reel et TikTok limités (l'API Instagram a refusé tous les Reels de plus de 60 s)
 
 # Phrase ajoutée à la légende quand le visuel est généré par IA (vide : aucune mention).
 mention_ia: ""
