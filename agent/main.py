@@ -319,12 +319,15 @@ def main() -> int:
           + (f" ; photos : {musique_photos.name if musique_photos else 'aucun'}" if diaporama else ""))
     accroche_ecran = texte.texte_ecran(contenu, produits, produit_nom)
     # Sur une vraie vidéo : 2 lignes qui décrivent ce qui s'y passe. Sur un diaporama : produit et format.
+    texte_sur_video = (texte.texte_video(contenu) if videos else []) or accroche_ecran
+    texte_fait = False
     if videos and float(cfg_video.get("flou_arriere_plan", 0) or 0) > 0:   # vraie vidéo : bords légèrement flous
         floue = video.with_name(video.stem + "_flou.mp4")
-        montage.flouter_arriere_plan(video, floue, cfg_video).replace(video)
-    texte_sur_video = (texte.texte_video(contenu) if videos else []) or accroche_ecran
+        lignes_flou = texte_sur_video if cfg_video.get("texte_ecran", True) else None
+        montage.flouter_arriere_plan(video, floue, cfg_video, lignes_flou).replace(video)
+        texte_fait = bool(lignes_flou)     # accroche ajoutée dans le même passage que le flou
     if cfg_video.get("texte_ecran", True):
-        for v, lignes in ((video, texte_sur_video), (diaporama, accroche_ecran)):
+        for v, lignes in ((None if texte_fait else video, texte_sur_video), (diaporama, accroche_ecran)):
             if v and lignes:
                 avec_texte = v.with_name(v.stem + "_texte.mp4")
                 if montage.ajouter_texte_ecran(v, lignes, avec_texte, cfg_video) == avec_texte:
@@ -335,10 +338,15 @@ def main() -> int:
     stories = ([diaporama] if diaporama else []) + montage.decouper(video, sortie_videos, 59)
     print(f"Stories : {len(stories)} ({', '.join(f'{montage.infos_video(s)[0]:.0f} s' for s in stories)})")
     # Reels (et brouillons TikTok) : photos + vidéo dans un dossier = deux vidéos, le diaporama puis la vidéo.
-    reels = ([diaporama] if diaporama else []) + [video]
+    # L'API Instagram refuse les Reels trop longs : la vidéo du Reel est limitée (les Stories gardent tout).
+    duree_reel = float(cfg_video.get("duree_max_reel", 90))
+    video_reel = montage.couper(video, video.with_name(video.stem + "_reel.mp4"), duree_reel)
+    if video_reel != video:
+        print(f"Reel et TikTok : vidéo limitée à {duree_reel:.0f} s (Stories complètes)")
+    reels = ([diaporama] if diaporama else []) + [video_reel]
     # Légende de chaque vidéo : le diaporama des photos et la vraie vidéo ont chacun la leur.
-    legende_reel = {str(r): leg["video"] if (videos and r == video) else leg["reel_photos"] for r in reels}
-    legende_tk = {str(r): leg["tiktok_video"] if (videos and diaporama and r == video) else leg["tiktok"]
+    legende_reel = {str(r): leg["video"] if (videos and r == video_reel) else leg["reel_photos"] for r in reels}
+    legende_tk = {str(r): leg["tiktok_video"] if (videos and diaporama and r == video_reel) else leg["tiktok"]
                   for r in reels}
     cfg_ig = cfg.get("instagram", {})
     formats_ig = list(cfg_ig.get("formats", ["post", "reel", "story"]))
@@ -435,7 +443,7 @@ def main() -> int:
     if compte:
         def publier_post():
             if not images_url:     # pas de photo : la vidéo est publiée dans le fil (Reel partagé)
-                return instagram.publier_reel(compte, video, legende, True)
+                return instagram.publier_reel(compte, video_reel, legende, True)
             return instagram.publier(compte, images_url, legende)   # photo ou carrousel de photos
 
         def publier_reels():
