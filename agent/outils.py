@@ -3,6 +3,7 @@ import json
 import os
 import re
 import subprocess
+import time
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -88,5 +89,14 @@ def commit_push(message: str) -> str:
     git("add", "-A")
     if git("status", "--porcelain"):
         git("commit", "-m", message)
-        git("push")
+        for essai in range(4):   # le dépôt a pu changer pendant l'exécution : on récupère et on réessaie
+            try:
+                git("push")
+                break
+            except subprocess.CalledProcessError as e:
+                if essai == 3:
+                    raise RuntimeError(f"git push refusé : {e.stderr.strip()[:300]}") from e
+                print(f"Push refusé (dépôt modifié entre-temps), nouvel essai {essai + 1} après mise à jour")
+                git("pull", "--rebase", "origin", git("rev-parse", "--abbrev-ref", "HEAD"))
+                time.sleep(3)
     return git("rev-parse", "HEAD")
