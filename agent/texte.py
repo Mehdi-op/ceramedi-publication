@@ -314,9 +314,10 @@ def _data_uri(image: Image.Image) -> str:
 
 
 def depuis_photos(cfg: dict, produits: list, images: list, note: str, hist: list, nb_extraits: int = 0,
-                  reel_photos: bool = False, nb_videos: int = 1) -> dict:
+                  reel_photos: bool = False, nb_videos: int = 1, reel_partiel: str = "") -> dict:
     """nb_extraits : les nb_extraits dernières images sont des extraits de la vraie vidéo (ordre chronologique).
-    reel_photos : un Reel diaporama des photos est publié en plus du carrousel (il lui faut sa propre légende)."""
+    reel_photos : un Reel diaporama des photos est publié en plus du carrousel (il lui faut sa propre légende).
+    reel_partiel : ce que montre le Reel (et TikTok) coupé, si le montage est plus long ; vide s'il montre tout."""
     plusieurs = len(images) > 1
     nb_photos = len(images) - nb_extraits
     video_a_part = bool(nb_extraits and nb_photos)      # photos ET vidéo : publiées séparément
@@ -355,6 +356,11 @@ Les {nb_extraits} dernières images sont des extraits de la VIDÉO, dans l'ordre
             video += """
 - Dans les légendes Instagram et TikTok, décris en une phrase ce que montre la vidéo (le geste,
   l'étape), uniquement ce qui est visible."""
+        if reel_partiel:
+            video += f"""
+- LE REEL ET LA VIDÉO TIKTOK SONT COUPÉS à {reel_partiel}. Leurs légendes
+  ({'« legende_video », « legende_tiktok_video »' if video_a_part else '« legende_instagram », « legende_tiktok »'})
+  ne parlent QUE de cette partie : rien de ce qui vient après (autres vidéos, pièces finies, vues 3D...)."""
         if nb_videos > 1:
             par = nb_extraits // nb_videos
             video += f"""

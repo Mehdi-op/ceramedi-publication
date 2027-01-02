@@ -38,6 +38,35 @@ def _est_media(p: Path) -> bool:
     return _est_image(p) or montage.est_video(p)
 
 
+def part_du_reel(fichiers: list, cfg_video: dict) -> str:
+    """Ce que montre le Reel coupé à duree_max_reel ; vide s'il montre tout le montage."""
+    if not any(montage.est_video(f) for f in fichiers):
+        return ""
+    limite = float(cfg_video.get("duree_max_reel", 90))
+    t = float(cfg_video.get("transition", 0.6))
+    d = float(cfg_video.get("duree_par_image", 5)) if len(fichiers) > 1 else float(cfg_video.get("duree_image_seule", 10))
+    dmax = float(cfg_video.get("duree_max_video", 90))
+    debut, vus, n_ph, n_vi = 0.0, [], 0, 0
+    for f in fichiers:
+        if montage.est_video(f):
+            n_vi += 1
+            duree, nom = min(montage.infos_video(f)[0], dmax), f"la vidéo {n_vi}"
+        else:
+            n_ph += 1
+            duree, nom = d, f"la photo {n_ph}"
+        if debut >= limite - 1:
+            break
+        if limite - debut < duree - 0.5:
+            vus.append(f"les {limite - debut:.0f} premières secondes de {nom} (sur {duree:.0f} s)"
+                       if montage.est_video(f) else nom)
+            break
+        vus.append(nom)
+        debut += duree - t
+    else:
+        return ""
+    return f"{limite:.0f} s : " + ", puis ".join(vus) + " (photos et vidéos numérotées dans l'ordre du dossier)"
+
+
 def lisible(texte_ecran: list) -> str:
     """Texte à l'écran pour les journaux : lignes, ou blocs [(début, lignes)] d'un montage de vidéos."""
     if texte_ecran and isinstance(texte_ecran[0], tuple):
@@ -229,7 +258,8 @@ def main() -> int:
         contenu = texte.depuis_photos(cfg, produits, apercus_ia, note_ia, hist,
                                       nb_extraits=min(len(apercus_ia), par_video * len(videos)) if videos else 0,
                                       reel_photos=bool(reel_ig and len(photos) > 1 and not videos),
-                                      nb_videos=max(1, len(videos)))
+                                      nb_videos=max(1, len(videos)),
+                                      reel_partiel=part_du_reel(fichiers, cfg.get("video", {})))
         produit_nom, pilier = contenu.get("produit"), genre
     else:
         source, genre, element, photos, videos, fichiers, consignes = "ia", "ia", None, [], [], [], {}
