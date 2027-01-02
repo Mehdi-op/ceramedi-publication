@@ -272,8 +272,10 @@ def main() -> int:
         print("::notice title=Contenu forcé::images IA (les photos de a_publier/ ne sont pas utilisées)")
     dossier_impose = os.environ.get("DOSSIER", "").strip() if (test or force) else ""
     dossier_impose = "" if dossier_impose.lower() == "suivant" else dossier_impose
-    # 10 h : le prochain dossier dont les photos ne sont pas encore parues (ses photos seulement).
-    # 18 h : le plus ancien dossier commencé à 10 h dont il reste une vidéo : la suivante (une par jour).
+    # Un dossier est fini avant de passer au suivant :
+    # 10 h : dossier en cours (photos déjà parues, vidéos restantes) : images IA sur son produit, en Story ;
+    #        sinon le dossier suivant : ses photos.
+    # 18 h : le dossier commencé dont il reste une vidéo : la suivante (une par jour).
     suivant, dossier_du_jour, produit_vise = None, None, None
     if not (en_attente or forcer_ia):
         candidats = elements_a_publier()
@@ -283,6 +285,11 @@ def main() -> int:
                 raise SystemExit(f"« {dossier_impose} » introuvable dans photos/a_publier/")
         for element_c, fichiers_c, note_c in candidats:
             matin_fait, vues = etat_dossier(element_c.name, hist)
+            restants = groupes_restants(fichiers_c, vues)
+            if creneau == "matin" and matin_fait and restants and not dossier_impose:
+                dossier_du_jour = element_c.name      # dossier pas fini : on ne passe pas encore au suivant
+                produit_vise = (produit_du_dossier(element_c.name, produits) or {}).get("nom")
+                break
             if creneau == "matin" and (dossier_impose or not matin_fait):
                 dossier_du_jour = element_c.name
                 photos_c = [f for f in fichiers_c if _est_image(f)]
@@ -291,7 +298,6 @@ def main() -> int:
                 else:      # dossier sans photo : images IA sur son produit, en Story seulement
                     produit_vise = (produit_du_dossier(element_c.name, produits) or {}).get("nom")
                 break
-            restants = groupes_restants(fichiers_c, vues)
             if creneau == "soir" and restants and (dossier_impose or matin_fait):
                 dossier_du_jour = element_c.name
                 suivant = (element_c, [fichiers_c[i] for i in restants[0]], note_c)

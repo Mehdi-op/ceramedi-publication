@@ -9,8 +9,8 @@ Publie chaque jour sur Instagram et TikTok pour une activité de **matières pre
 | **13 h** | post + Story Instagram | L'**astuce du jour** (`astuce.py`, `astuce: actif` dans `config.yaml`). |
 | **18 h** | Reel + Story Instagram + TikTok | Un **Reel de 30 s max**, uniquement de la vidéo : la vidéo suivante du plus ancien dossier commencé (**une par jour** ; les vues 3D `_3D.mp4` ensemble, en dernier). Pas de vidéo en attente : **Reel d'images IA animées** sur le produit du matin. |
 
-Un dossier reste dans `photos/a_publier/` tant que toutes ses vidéos ne sont pas parues : 10 h passe au
-dossier suivant, 18 h continue ses vidéos. Il est rangé dans `photos/publiees/` une fois tout paru.
+Un dossier est **fini avant de passer au suivant** : tant qu'il lui reste des vidéos, 18 h publie la suivante
+et 10 h met des images IA sur son produit (en Story seulement). Il est rangé dans `photos/publiees/` une fois tout paru.
 
 - **Vraie photo en priorité** : s'il reste une photo dans `photos/a_publier/`, elle est publiée.
 - **Sinon, visuel IA réaliste** (Gemini, sinon Cloudflare ou Pollinations) sur un produit du catalogue, en alternant les types de posts.
