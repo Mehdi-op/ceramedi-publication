@@ -67,5 +67,61 @@
     "a_rattraper": [
       "instagram_post"
     ]
+  },
+  {
+    "date": "2027-01-02",
+    "heure": "17:57",
+    "creneau": "soir",
+    "dossier": "GWSG-T",
+    "videos": [
+      "GWSG-T_3.mp4"
+    ],
+    "source": "photo",
+    "genre": "video",
+    "pilier": "video",
+    "formule": "coulisses",
+    "produit": "GW/SG-T",
+    "sujet": "Démonstration du coulage de la barbotine GW/SG-T dans des moules en plâtre à l'atelier.",
+    "photo": "GWSG-T",
+    "images_ia": null,
+    "musique": "lfm-traveling-in-your-mind.mp3",
+    "musique_photos": null,
+    "medias": [],
+    "contenu": {
+      "sujet": "Démonstration du coulage de la barbotine GW/SG-T dans des moules en plâtre à l'atelier.",
+      "produit": "GW/SG-T",
+      "formule": "coulisses",
+      "legende_instagram": "Dans l'atelier, le remplissage des moules en plâtre avec la barbotine GW/SG-T montre l'étape clé du coulage en céramique.\n\nCette pâte faïence claire en poudre se prépare pour le coulage de pièces aux formes variées. Le retrait au séchage est de 3,3 % et l'absorption d'eau atteint 12,0 % à 1040 °C, pour une cuisson blanc crème.\n\nCommande sur WhatsApp : écrivez-nous en message privé ou rendez-vous sur ceramedi.com.",
+      "legende_tiktok": "Remplissage des moules en plâtre avec la barbotine GW/SG-T pour le coulage.\n\nCommande sur WhatsApp, lien en bio.",
+      "texte_ecran": [
+        "Coulage de la faïence",
+        "GW/SG-T en atelier"
+      ],
+      "hashtags": [
+        "#ceramique",
+        "#faience",
+        "#coulage",
+        "#poterie",
+        "#tunisie"
+      ],
+      "texte_video": [
+        "Versement de GW/SG-T",
+        "dans les moules en plâtre"
+      ]
+    },
+    "instagram_reel_ids": [
+      "18087846566776498"
+    ],
+    "instagram_reel": [
+      "18087846566776498"
+    ],
+    "instagram_story_ids": [
+      "18086765171398595"
+    ],
+    "instagram_story": [
+      "18086765171398595"
+    ],
+    "publie": true,
+    "a_rattraper": []
   }
 ]
