@@ -1,1 +1,24 @@
-[]
+[
+  {
+    "date": "2027-01-02",
+    "heure": "17:55",
+    "theme": "préparation et stockage de la pâte plastique (pétrissage, conservation, humidité)",
+    "titre": "Gardez vos pains de pâte entamés souples avec un linge humide",
+    "explication": "Enveloppez la terre dans un linge en coton humide avant de fermer le sac hermétique pour maintenir une humidité constante.",
+    "legende": "Évitez le dessèchement de votre pâte faïence entre deux séances.\n\nLorsque vous entamez un pain de K 140 ou de SG, l'air de l'atelier assèche vite la matière. Pour conserver une consistance régulière, enveloppez le bloc dans un linge en coton humide avant de fermer le sac hermétiquement. Vous éviterez les croûtes dures qui compliquent le tournage.\n\nCommande sur WhatsApp : écrivez-nous en message privé ou rendez-vous sur ceramedi.com.",
+    "hashtags": [
+      "#astuceceramique",
+      "#tournageceramique",
+      "#faience"
+    ],
+    "musique": "lfm-take-a-break.mp3",
+    "medias": [
+      "medias/astuce_2027-01-02.jpg"
+    ],
+    "instagram_post_erreur": "POST https://graph.facebook.com/v23.0/17841479797271345/media_publish : HTTP 403 {\"error\":{\"message\":\"Application request limit reached\",\"code\":4,\"type\":\"OAuthException\",\"error_subcode\":2207051,\"is_transient\":false,\"error_user_msg\":\"نحن نقيد بعض الأنشطة لحماية مجتمعنا. أخبرنا إذا كنت تعتقد إننا قد قمنا بذلك عن طريق الخطأ.\",\"error_user_title\":\"تم حظر الإجراء\",\"fbtrace_id\":\"AtDD4o4F_JnL2ksqnAJKQk7\"}}",
+    "instagram_story": "18587962018073708",
+    "a_rattraper": [
+      "post"
+    ]
+  }
+]
