@@ -103,12 +103,10 @@ ia:
 instagram:
   # Formats publiés chaque jour. Retirez-en un pour ne plus le publier.
   #   post  : image (ou carrousel si plusieurs images), sans son
-  #   reel  : la vidéo avec la légende, SEULEMENT pour les contenus listés dans reel_si
+  #   reel  : UNIQUEMENT des vidéos, jamais de photo : un Reel par vraie vidéo, plus un pour les vues 3D
   #   story : la vidéo avec musique, visible 24 h (pas de légende)
   formats: [post, reel, story]
-  # Contenus qui donnent un Reel : video (une vraie vidéo), serie (un dossier de plusieurs
-  # photos/vidéos). Ajouter photo et/ou ia pour en faire aussi pour une photo seule ou les images IA.
-  reel_si: [video, serie]
+  # Pas de vidéo (photos seules, images IA) : pas de Reel.
   reel_dans_le_fil: true   # le Reel apparaît aussi dans la grille du profil (Publications), en plus de l'onglet Reels
 
 tiktok:

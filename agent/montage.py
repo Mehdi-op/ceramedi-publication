@@ -179,13 +179,13 @@ def couper(src: Path, sortie: Path, duree_max: float) -> Path:
     return sortie
 
 
-def extraire(src: Path, sortie: Path, debut: float, duree: float) -> Path:
-    """Partie [debut, debut + duree] d'une vidéo, avec fondus d'entrée et de fin (image et son)."""
+def extraire(src: Path, sortie: Path, debut: float, duree: float, fondus: bool = True) -> Path:
+    """Partie [debut, debut + duree] d'une vidéo, avec fondus d'entrée et de fin (image et son) si fondus."""
     a_son = infos_video(src)[1]
     fin = max(0.5, duree - 1.5)
     _ffmpeg("-ss", f"{debut:.3f}", "-i", str(src), "-t", f"{duree:.3f}",
-            "-vf", f"fade=t=in:st=0:d=0.4,fade=t=out:st={fin:.3f}:d=1.5",
-            *(["-af", f"afade=t=in:st=0:d=0.8,afade=t=out:st={fin:.3f}:d=1.5"] if a_son else []),
+            *(["-vf", f"fade=t=in:st=0:d=0.4,fade=t=out:st={fin:.3f}:d=1.5"] if fondus else []),
+            *(["-af", f"afade=t=in:st=0:d=0.8,afade=t=out:st={fin:.3f}:d=1.5"] if a_son and fondus else []),
             *ENCODAGE, *AUDIO, "-movflags", "+faststart", str(sortie))
     return sortie
 

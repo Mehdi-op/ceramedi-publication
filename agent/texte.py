@@ -345,11 +345,11 @@ autres phrases, autres hashtags), qui décrivent ce que montre CETTE publication
     if nb_extraits:
         video += f"""
 Les {nb_extraits} dernières images sont des extraits de la VIDÉO, dans l'ordre chronologique."""
-        if video_a_part and len(reels_multiples) > 1:
+        if reels_multiples:
             liste = "\n".join(f"  Reel {k + 1} : {p}" for k, p in enumerate(reels_multiples))
             video += f""""
-- Le montage est publié en {len(reels_multiples)} REELS (et autant de vidéos TikTok), un par étape, dans
-  l'ordre (photos et vidéos numérotées dans l'ordre du dossier ; les extraits de chaque vidéo se suivent) :
+- Les vidéos sont publiées en {len(reels_multiples)} REEL(S) (et autant de vidéos TikTok), SANS AUCUNE PHOTO,
+  dans l'ordre (photos et vidéos numérotées dans l'ordre du dossier) :
 {liste}
   Rédige « reels » : pour CHAQUE Reel, dans l'ordre, une légende Instagram, une légende TikTok et des
   hashtags qui parlent UNIQUEMENT de ce que montre CE Reel (rien des autres), chacun avec une accroche et

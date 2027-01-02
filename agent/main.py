@@ -43,22 +43,11 @@ def est_vue_3d(f: Path) -> bool:
 
 
 def groupes_reels(fichiers: list) -> list:
-    """Un Reel par vraie vidéo (procédé) : les photos qui la précèdent l'accompagnent ; les photos et vues 3D
-    après la dernière vidéo forment un Reel « résultat ». Indices dans fichiers. Un seul groupe sans photo."""
-    if not any(_est_image(f) for f in fichiers) or not any(montage.est_video(f) for f in fichiers):
-        return [list(range(len(fichiers)))]
-    groupes, courant = [], []
-    for i, f in enumerate(fichiers):
-        courant.append(i)
-        if montage.est_video(f) and not est_vue_3d(f):     # vraie vidéo : fin de ce Reel
-            groupes.append(courant)
-            courant = []
-    if courant:
-        if groupes and len(courant) == 1 and not montage.est_video(fichiers[courant[0]]):
-            groupes[-1] += courant            # une photo seule à la fin : avec le Reel précédent
-        else:
-            groupes.append(courant)
-    return groupes or [list(range(len(fichiers)))]
+    """Reels : UNIQUEMENT des vidéos, jamais de photo. Un Reel par vraie vidéo (procédé), dans l'ordre du dossier,
+    puis un Reel avec toutes les vues 3D (_3D.mp4) enchaînées. Indices dans fichiers ; [] sans vidéo."""
+    groupes = [[i] for i, f in enumerate(fichiers) if montage.est_video(f) and not est_vue_3d(f)]
+    vues_3d = [i for i, f in enumerate(fichiers) if est_vue_3d(f)]
+    return groupes + ([vues_3d] if vues_3d else [])
 
 
 def parts_des_reels(fichiers: list, cfg_video: dict, groupes: list) -> list:
@@ -81,7 +70,7 @@ def parts_des_reels(fichiers: list, cfg_video: dict, groupes: list) -> list:
         debut, vus, coupe = 0.0, [], False
         for i in g:
             nom, duree, video = noms[i]
-            if debut >= limite - 1:
+            if debut >= limite - 1 and vus:
                 coupe = True
                 break
             if limite - debut < duree - 0.5:
@@ -98,9 +87,14 @@ def part_du_reel(fichiers: list, cfg_video: dict) -> str:
     """Ce que montre le Reel unique coupé à duree_max_reel ; vide s'il montre tout le montage."""
     if not any(montage.est_video(f) for f in fichiers):
         return ""
-    vus, coupe = parts_des_reels(fichiers, cfg_video, [list(range(len(fichiers)))])[0]
+    vus, coupe = parts_des_reels(fichiers, cfg_video, [[i for i, f in enumerate(fichiers) if montage.est_video(f)]])[0]
     limite = float(cfg_video.get("duree_max_reel", 90))
     return f"{limite:.0f} s : {vus} (photos et vidéos numérotées dans l'ordre du dossier)" if coupe else ""
+
+
+def reels_a_part_final(groupes: list, photos: list) -> bool:
+    """Chaque Reel a sa propre légende (rédigée par l'IA) : plusieurs Reels, ou des photos à côté."""
+    return bool(groupes and (photos or len(groupes) > 1))
 
 
 def lisible(texte_ecran: list) -> str:
@@ -298,18 +292,16 @@ def main() -> int:
                         "Certaines images ci-jointes sont des extraits de vidéo.]")
         apercus_ia, etiquettes = apercus_ia[:10], etiquettes[:10]
         nb_extraits = max(0, len(apercus_ia) - len(images)) if videos else 0
-        groupes = groupes_reels(fichiers)    # un Reel par vraie vidéo (procédé), tous publiés le même jour
-        if len(groupes) > 1:
+        groupes = groupes_reels(fichiers)    # Reels : vidéos seules, un par vraie vidéo, tous publiés le même jour
+        reels_a_part = bool(groupes and (photos or len(groupes) > 1))   # chaque Reel a sa légende
+        if groupes:
             print("Reels : " + " | ".join(" + ".join(fichiers[i].name for i in g) for g in groupes))
-        cfg_ig_ = cfg.get("instagram", {})
-        reel_ig = "reel" in cfg_ig_.get("formats", []) and genre in cfg_ig_.get("reel_si", ["video", "serie"])
         contenu = texte.depuis_photos(cfg, produits, apercus_ia, note_ia, hist,
                                       nb_extraits=nb_extraits, etiquettes=etiquettes,
-                                      reel_photos=bool(reel_ig and len(photos) > 1 and not videos),
                                       nb_videos=max(1, len(videos)),
-                                      reel_partiel="" if len(groupes) > 1 else part_du_reel(fichiers, cfg.get("video", {})),
+                                      reel_partiel="" if reels_a_part else part_du_reel(fichiers, cfg.get("video", {})),
                                       reels_multiples=[p for p, _ in parts_des_reels(fichiers, cfg.get("video", {}), groupes)]
-                                      if len(groupes) > 1 else [])
+                                      if reels_a_part else [])
         produit_nom, pilier = contenu.get("produit"), genre
     else:
         source, genre, element, photos, videos, fichiers, consignes = "ia", "ia", None, [], [], [], {}
@@ -437,45 +429,58 @@ def main() -> int:
     # Stories : d'abord les photos (s'il y a aussi une vidéo), puis la vidéo, découpée en parties de 59 s max.
     stories = ([diaporama] if diaporama else []) + montage.decouper(video, sortie_videos, 59)
     print(f"Stories : {len(stories)} ({', '.join(f'{montage.infos_video(s)[0]:.0f} s' for s in stories)})")
-    # Reels (et brouillons TikTok) : photos + vidéo dans un dossier = deux vidéos, le diaporama puis la vidéo.
-    # L'API Instagram refuse les Reels trop longs : la vidéo du Reel est limitée (les Stories gardent tout).
+    # Reels (et brouillons TikTok) : UNIQUEMENT des vidéos, jamais de photo. Chaque Reel est pris dans le montage
+    # (texte et flou déjà faits) : une vraie vidéo, ou les vues 3D enchaînées ; limité à duree_max_reel.
+    # Les Stories gardent tout le montage (photos comprises).
     duree_reel = float(cfg_video.get("duree_max_reel", 90))
-    groupes_v = groupes if (source == "photo" and videos and photos and len(debuts) == len(fichiers)) else []
-    if len(groupes_v) > 1:
-        # Un Reel par procédé : chaque partie du montage (texte et flou déjà faits), limitée à duree_reel.
+    elements, debuts_el = (fichiers, debuts) if photos else (videos, debuts_videos)
+    if source != "photo" or not videos:
+        groupes = []
+    reels = []
+    if groupes and len(videos) == 1 and not photos:
+        reels = [montage.couper(video, video.with_name(video.stem + "_reel.mp4"), duree_reel)]
+    elif groupes and len(debuts_el) == len(elements):
         t_tr, total = float(cfg_video.get("transition", 0.6)), montage.infos_video(video)[0]
-        reels = []
-        for k, g in enumerate(groupes_v):
-            debut = debuts[g[0]] + t_tr / 2 if g[0] else 0.0          # après le fondu d'entrée
-            fin = debuts[groupes_v[k + 1][0]] - t_tr / 2 if k + 1 < len(groupes_v) else total
-            reels.append(montage.extraire(video, video.with_name(f"{video.stem}_reel{k + 1}.mp4"),
-                                          debut, min(fin - debut, duree_reel)))
+        pos = {f: i for i, f in enumerate(elements)}
+
+        def morceau(f, nom, fondus=True):
+            i = pos[f]
+            debut = debuts_el[i] + t_tr / 2 if i else 0.0                       # après le fondu d'entrée
+            fin = debuts_el[i + 1] - t_tr / 2 if i + 1 < len(elements) else total  # avant le fondu de sortie
+            return montage.extraire(video, video.with_name(nom), debut, fin - debut, fondus)
+        for k, g in enumerate(groupes, 1):
+            parts = [morceau(fichiers[i], f"{video.stem}_r{k}_{j}.mp4", len(g) == 1) for j, i in enumerate(g)]
+            if len(parts) > 1:      # vues 3D : enchaînées, une seule musique
+                suite = video.with_name(f"{video.stem}_r{k}.mp4")
+                montage.montage(parts, {}, suite, musique, cfg_video)
+                parts = [suite]
+            reels.append(montage.couper(parts[0], video.with_name(f"{video.stem}_reel{k}.mp4"), duree_reel))
+    if reels:
         print("Reels et TikTok : " + ", ".join(f"{r.name} ({montage.infos_video(r)[0]:.0f} s)" for r in reels))
-        video_reel = reels[0]
+    if reels and reels_a_part_final(groupes, photos):
         legende_reel = {str(r): l for r, (l, _) in zip(reels, leg["reels"])}
         legende_tk = {str(r): l for r, (_, l) in zip(reels, leg["reels"])}
     else:
-        video_reel = montage.couper(video, video.with_name(video.stem + "_reel.mp4"), duree_reel)
-        if video_reel != video:
-            print(f"Reel et TikTok : vidéo limitée à {duree_reel:.0f} s (Stories complètes)")
-        reels = ([diaporama] if diaporama else []) + [video_reel]
-        # Légende de chaque vidéo : le diaporama des photos et la vraie vidéo ont chacun la leur.
-        legende_reel = {str(r): leg["video"] if (videos and r == video_reel) else leg["reel_photos"] for r in reels}
-        legende_tk = {str(r): leg["tiktok_video"] if (videos and photos and r == video_reel) else leg["tiktok"]
-                      for r in reels}
+        legende_reel = {str(r): leg["video"] if photos else leg["post"] for r in reels}
+        legende_tk = {str(r): leg["tiktok"] for r in reels}
+    # Post sans photo : la vidéo elle-même. TikTok sans vidéo (photos ou images IA) : le diaporama.
+    video_reel = reels[0] if reels else montage.couper(video, video.with_name(video.stem + "_reel.mp4"), duree_reel)
+    videos_tk = reels or [video_reel]
+    legende_tk.setdefault(str(video_reel), leg["tiktok"])
     cfg_ig = cfg.get("instagram", {})
     formats_ig = list(cfg_ig.get("formats", ["post", "reel", "story"]))
-    if "reel" in formats_ig and genre not in cfg_ig.get("reel_si", ["video", "serie"]):
-        formats_ig.remove("reel")              # Reel seulement pour une vidéo ou une série
+    if "reel" in formats_ig and not reels:
+        formats_ig.remove("reel")              # pas de vidéo : pas de Reel (jamais de photos dans un Reel)
     if not images_ig and "post" in formats_ig and "reel" in formats_ig:
-        formats_ig.remove("reel")              # pas de photo : le post EST la vidéo (Reel dans le fil), pas de doublon
+        # pas de photo : une seule vidéo = le post (Reel dans le fil) ; plusieurs = les Reels, sans post en double
+        formats_ig.remove("post" if len(reels) > 1 else "reel")
     print(f"Formats Instagram pour ce contenu ({genre}) : {formats_ig}")
     if test:
         apercu = "Post Instagram :\n" + legende
         if "reel" in formats_ig:
             for r in reels:
                 apercu += f"\n\n---\nReel {r.name} :\n{legende_reel[str(r)]}"
-        for r in reels:
+        for r in videos_tk:
             apercu += f"\n\n---\nTikTok {r.name} :\n{legende_tk[str(r)]}"
         apercu += f"\n\n---\nFormule : {contenu.get('formule')}\nTexte à l'écran : {lisible(texte_sur_video)}"
         if diaporama:
@@ -484,7 +489,8 @@ def main() -> int:
         if diaporama:
             apercu += f"\nMusique du diaporama des photos : {musique_photos.name if musique_photos else 'aucune'}"
         apercu += f"\nStories : {', '.join(f'{s.name} ({montage.infos_video(s)[0]:.0f} s)' for s in stories)}"
-        apercu += f"\nReels et TikTok : {', '.join(f'{r.name} ({montage.infos_video(r)[0]:.0f} s)' for r in reels)}"
+        apercu += f"\nReels : {', '.join(f'{r.name} ({montage.infos_video(r)[0]:.0f} s)' for r in reels) or 'aucun'}"
+        apercu += f"\nTikTok : {', '.join(f'{r.name} ({montage.infos_video(r)[0]:.0f} s)' for r in videos_tk)}"
         if source == "ia":
             apercu += f"\nImages : {', '.join(fournisseurs_image)}\nCouleurs : {contenu.get('couleur_image')}"
             for i, prompt in enumerate(contenu["prompts_image"], 1):
@@ -593,15 +599,15 @@ def main() -> int:
             enregistrer_secret("TIKTOK_REFRESH_TOKEN", refresh)
         ids = list((en_attente or {}).get("tiktok_ids", []))
         brouillon = cfg.get("tiktok", {}).get("mode", "brouillon") == "brouillon"
-        for v in reels[len(ids):]:
+        for v in videos_tk[len(ids):]:
             ids.append(tiktok.envoyer_brouillon(acces, v) if brouillon else tiktok.publier(
                 acces, v, legende_tk[str(v)], cfg.get("tiktok", {}).get("confidentialite", "SELF_ONLY"),
                 ia=(source == "ia")))
             resultat["tiktok_ids"] = list(ids)
         if brouillon:
             # La légende ne peut pas accompagner un brouillon : on la met à disposition pour la coller.
-            noms = [f"Brouillon {i + 1}" for i in range(len(reels))] if len(reels) > 1 else ["Brouillon"]
-            textes = [legende_tk[str(r)] for r in reels]
+            noms = [f"Brouillon {i + 1}" for i in range(len(videos_tk))] if len(videos_tk) > 1 else ["Brouillon"]
+            textes = [legende_tk[str(r)] for r in videos_tk]
             for nom, t in zip(noms, textes):
                 print(f"::notice title=TikTok {nom} : légende à coller::{t.replace(chr(10), ' %0A')}")
             if os.environ.get("GITHUB_STEP_SUMMARY"):
