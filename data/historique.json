@@ -17,5 +17,55 @@
     "instagram_post": "17936048739427927",
     "instagram_story": "18159664492466522",
     "publie": true
+  },
+  {
+    "date": "2027-01-02",
+    "heure": "17:53",
+    "creneau": "matin",
+    "dossier": "GWSG-T",
+    "videos": null,
+    "source": "photo",
+    "genre": "serie",
+    "pilier": "serie",
+    "formule": "étapes",
+    "produit": "GW/SG-T",
+    "sujet": "Les étapes de transformation de la poudre de faïence pour coulage GW/SG-T, du sac au séchage",
+    "photo": "GWSG-T",
+    "images_ia": null,
+    "musique": "entrainant-roller-fever.mp3",
+    "musique_photos": null,
+    "medias": [
+      "medias/2027-01-02_1.jpg",
+      "medias/2027-01-02_2.jpg",
+      "medias/2027-01-02_3.jpg",
+      "medias/2027-01-02_4.jpg",
+      "medias/2027-01-02_5.jpg"
+    ],
+    "contenu": {
+      "sujet": "Les étapes de transformation de la poudre de faïence pour coulage GW/SG-T, du sac au séchage",
+      "produit": "GW/SG-T",
+      "formule": "étapes",
+      "legende_instagram": "De la poudre à la pièce : les étapes avec la faïence GW/SG-T.\n\n1) La préparation : cette pâte faïence claire se présente en sac de 25 kg de poudre, prête pour la préparation de votre barbotine de coulage en atelier.\n\n2) Le démoulage : après la prise dans le moule en plâtre, la pièce se tient avec netteté à la sortie du moule.\n\n3) Le séchage : le retrait au séchage mesuré est de 3,3 %, amenant la pièce à consistance avant d'envisager la cuisson (plage de 1000 à 1150 °C pour cette référence).\n\nQue vous soyez en atelier, artisan ou amateur, ce suivi visuel montre l'évolution de la terre brute jusqu'à la pièce sèche.\n\nCommande sur WhatsApp : écrivez-nous en message privé ou rendez-vous sur ceramedi.com.",
+      "legende_tiktok": "De la poudre à la pièce : les étapes avec la faïence GW/SG-T.\n\nDu sac de 25 kg au démoulage, puis au séchage avec 3,3 % de retrait pour le coulage.\n\nCommande sur WhatsApp, lien en bio.",
+      "texte_ecran": [],
+      "hashtags": [
+        "#ceramique",
+        "#faience",
+        "#coulage",
+        "#poterie",
+        "#ceramictunisie"
+      ]
+    },
+    "instagram_post_erreur": "POST https://graph.facebook.com/v23.0/17841479797271345/media_publish : HTTP 403 {\"error\":{\"message\":\"Application request limit reached\",\"code\":4,\"type\":\"OAuthException\",\"error_subcode\":2207051,\"is_transient\":false,\"error_user_msg\":\"نحن نقيد بعض الأنشطة لحماية مجتمعنا. أخبرنا إذا كنت تعتقد إننا قد قمنا بذلك عن طريق الخطأ.\",\"error_user_title\":\"تم حظر الإجراء\",\"fbtrace_id\":\"Aggx2Y_89eghVBoSVywT03h\"}}",
+    "instagram_story_ids": [
+      "17923257258490677"
+    ],
+    "instagram_story": [
+      "17923257258490677"
+    ],
+    "publie": true,
+    "a_rattraper": [
+      "instagram_post"
+    ]
   }
 ]
