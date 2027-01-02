@@ -281,22 +281,30 @@ def main() -> int:
             genre = "video" if videos else "photo"
         print(f"Contenu réel : {element.name} ({len(photos)} photo(s), {len(videos)} vidéo(s), {genre})")
         images = [visuels.ouvrir_photo(f) for f in photos]
-        apercus_ia = list(images)
-        par_video = 4 if len(videos) <= 2 else max(2, 8 // len(videos))   # 10 images au plus pour l'IA
-        for v in videos:
-            apercus_ia += montage.images_de_video(v, par_video)
+        # Aperçus pour l'IA (10 images au plus), chacun avec son étiquette : toutes les photos, 1 extrait par
+        # vue 3D, le reste partagé entre les vraies vidéos (4 au plus chacune).
+        apercus_ia, etiquettes = list(images), [f"photo {i + 1}" for i in range(len(images))]
+        reelles = [v for v in videos if not est_vue_3d(v)]
+        par_video = max(1, min(4, (10 - len(images) - (len(videos) - len(reelles))) // max(1, len(reelles))))
+        for k, v in enumerate(videos, 1):
+            extraits = montage.images_de_video(v, 1 if est_vue_3d(v) else par_video)
+            apercus_ia += extraits
+            etiquettes += [f"vidéo {k}" + (" (vue 3D de la pièce)" if est_vue_3d(v) else "")
+                           + (f", extrait {j} sur {len(extraits)}" if len(extraits) > 1 else "")
+                           for j in range(1, len(extraits) + 1)]
         note_ia = note + f"\n[Nom du fichier ou du dossier déposé : « {element.stem} » ; il désigne souvent le produit.]"
         if videos:
             note_ia += (f"\n[Contenu publié : {len(photos)} photo(s) et {len(videos)} vidéo(s). "
                         "Certaines images ci-jointes sont des extraits de vidéo.]")
-        apercus_ia = apercus_ia[-10:] if videos else apercus_ia[:10]     # garder les extraits de la vidéo
+        apercus_ia, etiquettes = apercus_ia[:10], etiquettes[:10]
+        nb_extraits = max(0, len(apercus_ia) - len(images)) if videos else 0
         groupes = groupes_reels(fichiers)    # un Reel par vraie vidéo (procédé), tous publiés le même jour
         if len(groupes) > 1:
             print("Reels : " + " | ".join(" + ".join(fichiers[i].name for i in g) for g in groupes))
         cfg_ig_ = cfg.get("instagram", {})
         reel_ig = "reel" in cfg_ig_.get("formats", []) and genre in cfg_ig_.get("reel_si", ["video", "serie"])
         contenu = texte.depuis_photos(cfg, produits, apercus_ia, note_ia, hist,
-                                      nb_extraits=min(len(apercus_ia), par_video * len(videos)) if videos else 0,
+                                      nb_extraits=nb_extraits, etiquettes=etiquettes,
                                       reel_photos=bool(reel_ig and len(photos) > 1 and not videos),
                                       nb_videos=max(1, len(videos)),
                                       reel_partiel="" if len(groupes) > 1 else part_du_reel(fichiers, cfg.get("video", {})),

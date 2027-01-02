@@ -315,11 +315,12 @@ def _data_uri(image: Image.Image) -> str:
 
 def depuis_photos(cfg: dict, produits: list, images: list, note: str, hist: list, nb_extraits: int = 0,
                   reel_photos: bool = False, nb_videos: int = 1, reel_partiel: str = "",
-                  reels_multiples: list = ()) -> dict:
+                  reels_multiples: list = (), etiquettes: list = ()) -> dict:
     """nb_extraits : les nb_extraits dernières images sont des extraits de la vraie vidéo (ordre chronologique).
     reel_photos : un Reel diaporama des photos est publié en plus du carrousel (il lui faut sa propre légende).
     reel_partiel : ce que montre le Reel (et TikTok) coupé, si le montage est plus long ; vide s'il montre tout.
-    reels_multiples : un Reel par procédé : ce que montre chacun ; il faut alors une légende par Reel."""
+    reels_multiples : un Reel par procédé : ce que montre chacun ; il faut alors une légende par Reel.
+    etiquettes : ce qu'est chaque image (« photo 1 », « vidéo 2, extrait 1 sur 3 »...), écrit avant elle."""
     plusieurs = len(images) > 1
     nb_photos = len(images) - nb_extraits
     video_a_part = bool(nb_extraits and nb_photos)      # photos ET vidéo : publiées séparément
@@ -377,9 +378,10 @@ Les {nb_extraits} dernières images sont des extraits de la VIDÉO, dans l'ordre
   ne parlent QUE de cette partie : rien de ce qui vient après (autres vidéos, pièces finies, vues 3D...)."""
         if nb_videos > 1:
             par = nb_extraits // nb_videos
+            groupes_txt = ("chaque image est précédée de son étiquette (« photo 1 », « vidéo 2, extrait 1 sur 3 »...)"
+                           if etiquettes else f"les extraits vont par groupes de {par} images, vidéo 1 d'abord, puis vidéo 2, etc.")
             video += f"""
-- Il y a {nb_videos} vidéos, enchaînées : les extraits vont par groupes de {par} images, vidéo 1 d'abord,
-  puis vidéo 2, etc. Rédige « textes_videos » : pour CHAQUE vidéo, dans l'ordre, 2 lignes affichées au
+- Il y a {nb_videos} vidéos, enchaînées : {groupes_txt}. Rédige « textes_videos » : pour CHAQUE vidéo, dans l'ordre, 2 lignes affichées au
   début de cette vidéo, qui disent rapidement ce qui s'y passe (chaque vidéo a son propre texte)."""
             champ_video += f''',
   "textes_videos": [["2 lignes de 3 à 7 mots chacune pour la vidéo 1, sans emoji ni hashtag (forme : « [geste ou étape] [produit] », puis « [où ou comment] » ; d'après ses images uniquement)", "..."], "... une paire de lignes par vidéo, {nb_videos} au total"]'''
@@ -406,7 +408,10 @@ Réponds avec ce JSON :
   {_champs_texte(cfg)}{champ_video}
 }}"""
     parts = [{"type": "text", "text": consigne}]
-    parts += [{"type": "image_url", "image_url": {"url": _data_uri(img)}} for img in images[:10]]
+    for k, img in enumerate(images[:10]):
+        if k < len(etiquettes):       # l'IA sait ce qu'est chaque image (photo n, extrait de la vidéo n)
+            parts.append({"type": "text", "text": f"Image {k + 1} : {etiquettes[k]}"})
+        parts.append({"type": "image_url", "image_url": {"url": _data_uri(img)}})
     return _appel(cfg["ia"], [
         {"role": "system", "content": _systeme(cfg, produits)},
         {"role": "user", "content": parts},
