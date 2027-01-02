@@ -419,7 +419,7 @@ def main() -> int:
 
     # 2. Visuels : photos 4:5 pour le post Instagram, une vidéo 9:16 pour Story / Reel / TikTok
     temp = Path(tempfile.mkdtemp())
-    dossier = RACINE / ("sortie" if test else "medias")
+    dossier = RACINE / "sortie" / creneau if test else RACINE / "medias"   # test : un aperçu par créneau
     dossier.mkdir(parents=True, exist_ok=True)
     images_ig, images_tk = [], []
     for i, img in enumerate(images, 1):

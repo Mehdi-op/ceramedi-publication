@@ -21,7 +21,7 @@ on:
       quoi:
         description: "Quelle publication lancer"
         type: choice
-        options: [photos 10 h, astuce du jour 13 h, reel 18 h]
+        options: [photos 10 h, astuce du jour 13 h, reel 18 h, tous]
         default: photos 10 h
       mode:
         description: "test = aperçu sans publier ; publier = publier maintenant"
@@ -94,18 +94,26 @@ jobs:
         run: |
           git config user.name "agent-publication"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Étapes à lancer : « script:créneau ». « tous » = les trois publications du jour, dans l'ordre.
           case "${{ github.event.schedule }}" in
-            "0 8 * * *"|"0 9 * * *"|"0 10 * * *") script=main.py; export CRENEAU=matin ;;
-            "0 11 * * *"|"0 12 * * *"|"0 13 * * *") script=astuce.py ;;
-            "0 16 * * *"|"0 17 * * *"|"0 18 * * *") script=main.py; export CRENEAU=soir ;;
+            "0 8 * * *"|"0 9 * * *"|"0 10 * * *") etapes="main.py:matin" ;;
+            "0 11 * * *"|"0 12 * * *"|"0 13 * * *") etapes="astuce.py:" ;;
+            "0 16 * * *"|"0 17 * * *"|"0 18 * * *") etapes="main.py:soir" ;;
             *) case "${{ inputs.quoi }}" in
-                 "astuce du jour 13 h") script=astuce.py ;;
-                 "reel 18 h") script=main.py; export CRENEAU=soir ;;
-                 *) script=main.py; export CRENEAU=matin ;;
+                 "astuce du jour 13 h") etapes="astuce.py:" ;;
+                 "reel 18 h") etapes="main.py:soir" ;;
+                 "tous") etapes="main.py:matin astuce.py: main.py:soir" ;;
+                 *) etapes="main.py:matin" ;;
                esac ;;
           esac
-          echo "Script : $script ${CRENEAU:+(créneau $CRENEAU)}"
-          python "$script"
+          echec=0
+          for e in $etapes; do
+            script="${e%%:*}"; export CRENEAU="${e#*:}"
+            echo "::group::$script ${CRENEAU:+(créneau $CRENEAU)}"
+            python "$script" || echec=1     # une étape en échec n'empêche pas les suivantes
+            echo "::endgroup::"
+          done
+          exit $echec
 
       - name: Enregistrer les tokens renouvelés
         if: always()
