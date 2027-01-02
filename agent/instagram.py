@@ -123,6 +123,18 @@ def _conteneur(compte: Compte, **champs) -> dict:
                 data={**champs, "access_token": compte.token}).json()
 
 
+def _deja_publie(compte: Compte, conteneur: str) -> str | None:
+    """Id du média si le conteneur a en fait été publié malgré une erreur de media_publish, sinon None."""
+    try:
+        time.sleep(5)
+        if _get(f"{compte.api}/{conteneur}", compte.token, fields="status_code").get("status_code") != "PUBLISHED":
+            return None
+        recents = _get(f"{compte.api}/{compte.uid}/media", compte.token, fields="id", limit=1).get("data") or []
+        return recents[0]["id"] if recents else "publié"
+    except Exception:
+        return None
+
+
 def _publier_conteneur(compte: Compte, conteneur: str, essais: int = 8) -> str:
     """Publie le conteneur. Instagram répond parfois « média pas encore prêt » (code 9007 / 2207027)
     alors que son état est déjà FINISHED : on patiente et on réessaie."""
@@ -131,6 +143,10 @@ def _publier_conteneur(compte: Compte, conteneur: str, essais: int = 8) -> str:
             return http("POST", f"{compte.api}/{compte.uid}/media_publish",
                         data={"creation_id": conteneur, "access_token": compte.token}).json()["id"]
         except ErreurAPI as e:
+            publie = _deja_publie(compte, conteneur)
+            if publie:      # Instagram répond parfois une erreur (ex. 403 « request limit ») alors qu'il a publié
+                print(f"::warning title=Instagram::erreur renvoyée mais le média est bien publié ({publie}) : {str(e)[:200]}")
+                return publie
             pas_pret = '"code":9007' in str(e) or "2207027" in str(e)
             if not pas_pret or i == essais - 1:
                 raise

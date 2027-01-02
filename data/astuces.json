@@ -15,10 +15,8 @@
     "medias": [
       "medias/astuce_2027-01-02.jpg"
     ],
-    "instagram_post_erreur": "POST https://graph.facebook.com/v23.0/17841479797271345/media_publish : HTTP 403 {\"error\":{\"message\":\"Application request limit reached\",\"code\":4,\"type\":\"OAuthException\",\"error_subcode\":2207051,\"is_transient\":false,\"error_user_msg\":\"نحن نقيد بعض الأنشطة لحماية مجتمعنا. أخبرنا إذا كنت تعتقد إننا قد قمنا بذلك عن طريق الخطأ.\",\"error_user_title\":\"تم حظر الإجراء\",\"fbtrace_id\":\"AtDD4o4F_JnL2ksqnAJKQk7\"}}",
     "instagram_story": "18587962018073708",
-    "a_rattraper": [
-      "post"
-    ]
+    "a_rattraper": [],
+    "instagram_post": "publié (vérifié sur Instagram ; l'API avait répondu 403)"
   }
 ]
