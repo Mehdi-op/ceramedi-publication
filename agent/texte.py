@@ -314,10 +314,12 @@ def _data_uri(image: Image.Image) -> str:
 
 
 def depuis_photos(cfg: dict, produits: list, images: list, note: str, hist: list, nb_extraits: int = 0,
-                  reel_photos: bool = False, nb_videos: int = 1, reel_partiel: str = "") -> dict:
+                  reel_photos: bool = False, nb_videos: int = 1, reel_partiel: str = "",
+                  reels_multiples: list = ()) -> dict:
     """nb_extraits : les nb_extraits dernières images sont des extraits de la vraie vidéo (ordre chronologique).
     reel_photos : un Reel diaporama des photos est publié en plus du carrousel (il lui faut sa propre légende).
-    reel_partiel : ce que montre le Reel (et TikTok) coupé, si le montage est plus long ; vide s'il montre tout."""
+    reel_partiel : ce que montre le Reel (et TikTok) coupé, si le montage est plus long ; vide s'il montre tout.
+    reels_multiples : un Reel par procédé : ce que montre chacun ; il faut alors une légende par Reel."""
     plusieurs = len(images) > 1
     nb_photos = len(images) - nb_extraits
     video_a_part = bool(nb_extraits and nb_photos)      # photos ET vidéo : publiées séparément
@@ -342,7 +344,19 @@ autres phrases, autres hashtags), qui décrivent ce que montre CETTE publication
     if nb_extraits:
         video += f"""
 Les {nb_extraits} dernières images sont des extraits de la VIDÉO, dans l'ordre chronologique."""
-        if video_a_part:
+        if video_a_part and len(reels_multiples) > 1:
+            liste = "\n".join(f"  Reel {k + 1} : {p}" for k, p in enumerate(reels_multiples))
+            video += f""""
+- Le montage est publié en {len(reels_multiples)} REELS (et autant de vidéos TikTok), un par étape, dans
+  l'ordre (photos et vidéos numérotées dans l'ordre du dossier ; les extraits de chaque vidéo se suivent) :
+{liste}
+  Rédige « reels » : pour CHAQUE Reel, dans l'ordre, une légende Instagram, une légende TikTok et des
+  hashtags qui parlent UNIQUEMENT de ce que montre CE Reel (rien des autres), chacun avec une accroche et
+  des phrases différentes, et différentes du carrousel. Ne décris pas les gestes des vidéos dans les
+  légendes du carrousel."""
+            champ_video += f''',
+  "reels": [{{"legende": "200 à 600 caractères : accroche propre à ce Reel, ce qu'il montre dans l'ordre, puis l'appel à l'action", "legende_tiktok": "100 à 300 caractères : ce qu'on voit dans ce Reel, puis : {court}", "hashtags": ["3 à 5 hashtags propres à ce Reel, différents des autres listes"]}}, "... un objet par Reel, {len(reels_multiples)} au total"]'''
+        elif video_a_part:
             video += """
 - « legende_video » (Reel) et « legende_tiktok_video » : le Reel est UN montage qui enchaîne les photos
   et les vidéos dans l'ordre du dossier. Raconte ce déroulé en suivant cet ordre (par exemple la matière,
@@ -439,7 +453,15 @@ def legendes(cfg: dict, contenu: dict, source: str) -> dict:
         if not t:      # pas de légende propre : celle du post, mais avec les hashtags de la publication
             t = defaut.rsplit("\n\n", 1)[0]
         return (t + "\n\n" + " ".join(hashtags(cfg, contenu, cle_tags)))[:2200]
-    return {"post": post, "reel_photos": avec_tags("legende_reel_photos", "hashtags_reel_photos", post),
+    reels = []          # un Reel par procédé : (légende Instagram, légende TikTok) de chacun
+    for k, r in enumerate(x for x in (contenu.get("reels") or []) if isinstance(x, dict)):
+        contenu[f"_tags_reel{k}"] = r.get("hashtags") or contenu.get("hashtags_video")
+        contenu[f"_leg_reel{k}"], contenu[f"_tk_reel{k}"] = r.get("legende"), r.get("legende_tiktok")
+        reels.append((avec_tags(f"_leg_reel{k}", f"_tags_reel{k}", post),
+                      avec_tags(f"_tk_reel{k}", f"_tags_reel{k}", tiktok)))
+    reels += [(avec_tags("legende_video", "hashtags_video", post),
+               avec_tags("legende_tiktok_video", "hashtags_video", tiktok))] * 8   # repli si l'IA en a fourni moins
+    return {"post": post, "reels": reels, "reel_photos": avec_tags("legende_reel_photos", "hashtags_reel_photos", post),
             "video": avec_tags("legende_video", "hashtags_video", post), "tiktok": tiktok,
             "tiktok_video": avec_tags("legende_tiktok_video", "hashtags_video", tiktok)}
 

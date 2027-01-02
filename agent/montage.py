@@ -179,6 +179,17 @@ def couper(src: Path, sortie: Path, duree_max: float) -> Path:
     return sortie
 
 
+def extraire(src: Path, sortie: Path, debut: float, duree: float) -> Path:
+    """Partie [debut, debut + duree] d'une vidéo, avec fondus d'entrée et de fin (image et son)."""
+    a_son = infos_video(src)[1]
+    fin = max(0.5, duree - 1.5)
+    _ffmpeg("-ss", f"{debut:.3f}", "-i", str(src), "-t", f"{duree:.3f}",
+            "-vf", f"fade=t=in:st=0:d=0.4,fade=t=out:st={fin:.3f}:d=1.5",
+            *(["-af", f"afade=t=in:st=0:d=0.8,afade=t=out:st={fin:.3f}:d=1.5"] if a_son else []),
+            *ENCODAGE, *AUDIO, "-movflags", "+faststart", str(sortie))
+    return sortie
+
+
 POLICES = ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
            "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
            "C:/Windows/Fonts/arialbd.ttf"]
