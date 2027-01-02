@@ -1,14 +1,22 @@
 # Agent de publication Instagram + TikTok
 
-Publie chaque jour à **18 h (heure de Paris)** un post sur Instagram et TikTok pour une activité de
-**matières premières céramiques** (pâtes plastiques, poudres atomisées pour coulage).
+Publie chaque jour sur Instagram et TikTok pour une activité de **matières premières céramiques**
+(pâtes plastiques, poudres atomisées pour coulage), à trois heures fixes (heure de Paris) :
+
+| Heure | Publication | Contenu |
+|---|---|---|
+| **10 h** | post + Story Instagram | Les **photos** du dossier du jour (carrousel ; Story = diaporama avec musique). Dossier sans photo : images IA, **en Story seulement**. |
+| **13 h** | post + Story Instagram | L'**astuce du jour** (`astuce.py`, `astuce: actif` dans `config.yaml`). |
+| **18 h** | Reel + Story Instagram + TikTok | Un **Reel de 30 s max**, uniquement de la vidéo : la vidéo suivante du plus ancien dossier commencé (**une par jour** ; les vues 3D `_3D.mp4` ensemble, en dernier). Pas de vidéo en attente : **Reel d'images IA animées** sur le produit du matin. |
+
+Un dossier reste dans `photos/a_publier/` tant que toutes ses vidéos ne sont pas parues : 10 h passe au
+dossier suivant, 18 h continue ses vidéos. Il est rangé dans `photos/publiees/` une fois tout paru.
 
 - **Vraie photo en priorité** : s'il reste une photo dans `photos/a_publier/`, elle est publiée.
 - **Sinon, visuel IA réaliste** (Gemini, sinon Cloudflare ou Pollinations) sur un produit du catalogue, en alternant les types de posts.
 - Légende et hashtags rédigés par l'IA (Google Gemini, gratuit). Pour une photo, l'IA regarde l'image.
-- Instagram : post (image 4:5 ou carrousel) et **Story** chaque jour ; **Reel** seulement pour les vraies vidéos (jamais de photo dans un Reel).
-- TikTok : la même vidéo 9:16 avec musique de fond. 1 image = 8 s ; diaporama = 5 s par image
-  (3 images = 15 s), avec fondus enchaînés.
+- Instagram : **Reel** uniquement de la vidéo (jamais de photo dans un Reel).
+- TikTok : le Reel de 18 h seulement (brouillon à compléter dans l'application).
 - Tout tourne gratuitement sur GitHub Actions, PC éteint.
 
 ## Fonctionnement au quotidien
@@ -16,8 +24,8 @@ Publie chaque jour à **18 h (heure de Paris)** un post sur Instagram et TikTok 
 | Je veux… | Je fais… |
 |---|---|
 | Publier une vraie photo | Je la dépose dans `photos/a_publier/` (app GitHub ou site). Optionnel : une note `.txt` du même nom. |
-| Publier une vraie vidéo | Je dépose la vidéo (mp4, mov…) dans `photos/a_publier/`. Elle part en post (vidéo dans le fil), Story et TikTok. Musique du dossier `musiques/` par défaut ; `son: original` dans la note garde son propre son. |
-| Publier plusieurs photos ensemble | Je les mets dans un **dossier** dans `photos/a_publier/` (ex. `03_atelier/`), avec une note `.txt` optionnelle. Carrousel sur Instagram, diaporama sur TikTok (pas de Reel sans vidéo). Le dossier peut aussi contenir des vidéos : les Stories enchaînent alors photos et vidéos **dans l'ordre des noms de fichiers** ; les **Reels ne contiennent que des vidéos** : un Reel par vraie vidéo, plus un Reel des vues 3D `_3D.mp4` enchaînées, 30 s max chacun, tous publiés le même jour (un brouillon TikTok par Reel). Le carrousel garde les photos seules. |
+| Publier une vraie vidéo | Je dépose la vidéo (mp4, mov…) dans `photos/a_publier/` (ou dans un dossier avec des photos). Elle part à 18 h en Reel (30 s max), Story et TikTok. Musique du dossier `musiques/` par défaut ; `son: original` dans la note garde son propre son. |
+| Publier plusieurs photos ensemble | Je les mets dans un **dossier** dans `photos/a_publier/` (ex. `03_atelier/`), avec une note `.txt` optionnelle. Les photos partent à 10 h (carrousel + Story). Le dossier peut aussi contenir des vidéos : une par jour à 18 h, **dans l'ordre des noms de fichiers**, puis les vues 3D `_3D.mp4` ensemble. |
 | Plusieurs images IA par post | `nb_images_ia: 3` dans `config.yaml`. |
 | Ajouter de la musique | Je dépose des morceaux **libres de droits (CC0)** dans `musiques/`. Voir `musiques/LISEZ-MOI.txt`. |
 | Choisir l'ordre des photos | Je préfixe les noms : `01_...`, `02_...` (ordre alphabétique). |
@@ -107,7 +115,7 @@ Dépôt → Settings → Secrets and variables → Actions → **New repository 
 1. Onglet **Actions** → activez les workflows si GitHub le demande.
 2. Lancez *Publier le post du jour* en mode **test** plusieurs fois et relisez les aperçus.
 3. Lancez-le une fois en mode **publier** et vérifiez sur Instagram et TikTok.
-4. Ensuite, il tourne seul tous les jours à 18 h.
+4. Ensuite, il tourne seul tous les jours à 10 h, 13 h et 18 h.
 
 ---
 
@@ -130,7 +138,7 @@ installation/tiktok_auth.py   obtention du refresh token TikTok
 ```
 
 - Le workflow démarre à 16 h et 17 h UTC pour suivre l'heure d'été et d'hiver ; le script ne publie
-  qu'une fois par jour, à partir de 18 h à Paris. Les tâches planifiées de GitHub peuvent avoir
+  qu'une fois par jour et par créneau (10 h, 13 h, 18 h à Paris). Les tâches planifiées de GitHub peuvent avoir
   quelques minutes de retard.
 - Si un seul des deux réseaux échoue, l'autre est quand même publié et l'échec est noté dans
   l'historique.

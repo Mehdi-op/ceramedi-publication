@@ -2,34 +2,39 @@ name: Publier le post du jour
 
 on:
   schedule:
-    # GitHub compte en UTC : 16 h UTC = 18 h l'été, 17 h UTC = 18 h l'hiver.
-    # Le script ne publie qu'une fois par jour, à partir de 18 h heure de Paris.
-    - cron: "0 16 * * *"
-    - cron: "0 17 * * *"
-    - cron: "0 18 * * *"   # rattrapage d'un format qui aurait échoué
-    # Astuce du jour à 11 h de Paris (9 h UTC l'été, 10 h UTC l'hiver) ; 11 h UTC = rattrapage
+    # GitHub compte en UTC (Paris = UTC+2 l'été, UTC+1 l'hiver). Chaque script vérifie l'heure de Paris et
+    # ne publie qu'une fois par jour ; le 3e passage de chaque créneau rattrape un format qui aurait échoué.
+    # 10 h : photos du jour (post + Story)
+    - cron: "0 8 * * *"
     - cron: "0 9 * * *"
     - cron: "0 10 * * *"
+    # 13 h : astuce du jour (post + Story)
     - cron: "0 11 * * *"
+    - cron: "0 12 * * *"
+    - cron: "0 13 * * *"
+    # 18 h : Reel de 30 s max (+ Story + TikTok)
+    - cron: "0 16 * * *"
+    - cron: "0 17 * * *"
+    - cron: "0 18 * * *"
   workflow_dispatch:
     inputs:
       quoi:
         description: "Quelle publication lancer"
         type: choice
-        options: [post du jour, astuce du jour]
-        default: post du jour
+        options: [photos 10 h, astuce du jour 13 h, reel 18 h]
+        default: photos 10 h
       mode:
         description: "test = aperçu sans publier ; publier = publier maintenant"
         type: choice
         options: [test, publier]
         default: test
       contenu:
-        description: "Post du jour : auto = vraies photos s'il en reste, sinon IA ; ia = forcer des images IA (essai)"
+        description: "Photos / Reel : auto = vrai contenu du dossier du jour, sinon IA ; ia = forcer l'IA (essai)"
         type: choice
         options: [auto, ia]
         default: auto
       dossier:
-        description: "Avec contenu auto : dossier de photos/a_publier/ à publier (suivant = ordre normal de la file)"
+        description: "Avec contenu auto : dossier de photos/a_publier/ (suivant = ordre normal ; 18 h = sa vidéo suivante)"
         type: choice
         options: [suivant, GWSG-T, K140, SG, SG_Blanc, SG_Blanc_PO, WB30PM]
         default: suivant
@@ -39,7 +44,7 @@ on:
         options: [auto, K 140, SG, SG Blanc, GW/SG-T, WB 30 PM, SG Blanc PO]
         default: auto
       reseaux:
-        description: "En mode publier : où publier (instagram-post = seulement le post du fil, sans Story)"
+        description: "En mode publier : où publier (instagram-post = seulement le post du fil ; TikTok : Reel de 18 h seulement)"
         type: choice
         options: [instagram, instagram-post, tiktok, tous]
         default: instagram
@@ -90,10 +95,16 @@ jobs:
           git config user.name "agent-publication"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           case "${{ github.event.schedule }}" in
-            "0 9 * * *"|"0 10 * * *"|"0 11 * * *") script=astuce.py ;;
-            *) [ "${{ inputs.quoi }}" = "astuce du jour" ] && script=astuce.py || script=main.py ;;
+            "0 8 * * *"|"0 9 * * *"|"0 10 * * *") script=main.py; export CRENEAU=matin ;;
+            "0 11 * * *"|"0 12 * * *"|"0 13 * * *") script=astuce.py ;;
+            "0 16 * * *"|"0 17 * * *"|"0 18 * * *") script=main.py; export CRENEAU=soir ;;
+            *) case "${{ inputs.quoi }}" in
+                 "astuce du jour 13 h") script=astuce.py ;;
+                 "reel 18 h") script=main.py; export CRENEAU=soir ;;
+                 *) script=main.py; export CRENEAU=matin ;;
+               esac ;;
           esac
-          echo "Script : $script"
+          echo "Script : $script ${CRENEAU:+(créneau $CRENEAU)}"
           python "$script"
 
       - name: Enregistrer les tokens renouvelés

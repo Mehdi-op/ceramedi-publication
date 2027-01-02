@@ -1,6 +1,14 @@
 """Agent de publication quotidienne Instagram + TikTok.
 
+Deux créneaux par jour (l'astuce du jour, à 13 h, est dans astuce.py) :
+  matin (10 h) : les photos du dossier du jour, en post (carrousel) + Story (diaporama avec musique) ;
+                 sans photo dans le dossier : images IA, en Story seulement.
+  soir  (18 h) : un Reel de 30 s max (+ Story + TikTok) : la vidéo suivante du plus ancien dossier commencé
+                 (une par jour ; les vues 3D ensemble, en dernier) ; sans vidéo en attente : Reel d'images IA animées.
+  Un dossier est rangé dans photos/publiees/ quand ses photos et toutes ses vidéos sont parues.
+
 Variables d'environnement :
+  CRENEAU   matin ou soir (défaut : soir)
   TEST=1    génère le post dans sortie/ sans rien publier ni modifier le dépôt
   FORCE=1   publie tout de suite, sans vérifier l'heure ni si un post est déjà sorti aujourd'hui
 """
@@ -92,11 +100,6 @@ def part_du_reel(fichiers: list, cfg_video: dict) -> str:
     return f"{limite:.0f} s : {vus} (photos et vidéos numérotées dans l'ordre du dossier)" if coupe else ""
 
 
-def reels_a_part_final(groupes: list, photos: list) -> bool:
-    """Chaque Reel a sa propre légende (rédigée par l'IA) : plusieurs Reels, ou des photos à côté."""
-    return bool(groupes and (photos or len(groupes) > 1))
-
-
 def lisible(texte_ecran: list) -> str:
     """Texte à l'écran pour les journaux : lignes, ou blocs [(début, lignes)] d'un montage de vidéos."""
     if texte_ecran and isinstance(texte_ecran[0], tuple):
@@ -104,36 +107,55 @@ def lisible(texte_ecran: list) -> str:
     return " / ".join(texte_ecran)
 
 
-def prochaines_photos(nom: str = "") -> tuple[Path, list, str] | None:
-    """Prochain élément de photos/a_publier/ : une photo, une vidéo, ou un dossier (série publiée ensemble).
-    nom : élément imposé (essai), sinon le premier par ordre alphabétique.
-    Renvoie (élément, liste des fichiers photo/vidéo, note)."""
-    elements = sorted(A_PUBLIER.iterdir(), key=lambda p: p.name.lower())
-    if nom:
-        elements = [p for p in elements if p.name.lower() == nom.lower()]
-        if not elements:
-            raise SystemExit(f"« {nom} » introuvable dans photos/a_publier/")
-    for element in elements:
-        if _est_media(element):
-            note = element.with_suffix(".txt")
-            return element, [element], note.read_text(encoding="utf-8").strip() if note.exists() else ""
-        if element.is_dir():
-            medias = sorted((p for p in element.iterdir() if _est_media(p)), key=lambda p: p.name.lower())
-            if medias:
-                notes = [n.read_text(encoding="utf-8").strip() for n in sorted(element.glob("*.txt"))]
-                return element, medias, "\n".join(notes)
-    return None
+def _norm(s: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", str(s).lower())
 
-def element_publie(nom: str) -> tuple[Path, list, str]:
-    """Élément déjà rangé dans photos/publiees/ (pour un rattrapage) : (élément, fichiers, note)."""
-    element = PUBLIEES / nom
+
+def produit_du_dossier(nom: str, produits: list) -> dict | None:
+    """Produit dont le nom figure dans celui du dossier (WB30PM → WB 30 PM ; le plus long gagne), sinon None."""
+    trouves = [p for p in produits if _norm(p["nom"]) and _norm(p["nom"]) in _norm(nom)]
+    return max(trouves, key=lambda p: len(_norm(p["nom"]))) if trouves else None
+
+
+def contenu_element(element: Path) -> tuple[list, str] | None:
+    """(fichiers photo/vidéo, note) d'un élément (fichier ou dossier), ou None s'il n'a pas de média."""
+    if _est_media(element):
+        note = element.with_suffix(".txt")
+        return [element], note.read_text(encoding="utf-8").strip() if note.exists() else ""
     if element.is_dir():
         medias = sorted((p for p in element.iterdir() if _est_media(p)), key=lambda p: p.name.lower())
-        return element, medias, "\n".join(n.read_text(encoding="utf-8").strip() for n in sorted(element.glob("*.txt")))
-    if not element.exists():
-        raise FileNotFoundError(f"rattrapage impossible : {nom} n'est plus dans photos/publiees/")
-    note = element.with_suffix(".txt")
-    return element, [element], note.read_text(encoding="utf-8").strip() if note.exists() else ""
+        if medias:
+            return medias, "\n".join(n.read_text(encoding="utf-8").strip() for n in sorted(element.glob("*.txt")))
+    return None
+
+
+def elements_a_publier() -> list:
+    """[(élément, fichiers, note)] de photos/a_publier/, dans l'ordre alphabétique."""
+    if not A_PUBLIER.exists():
+        return []
+    return [(e, *c) for e in sorted(A_PUBLIER.iterdir(), key=lambda p: p.name.lower()) if (c := contenu_element(e))]
+
+
+def trouver_element(nom: str) -> tuple[Path, list, str]:
+    """Élément encore dans a_publier/ (dossier en cours) ou déjà rangé dans publiees/ (rattrapage)."""
+    for base in (A_PUBLIER, PUBLIEES):
+        c = contenu_element(base / nom)
+        if c:
+            return (base / nom, *c)
+    raise FileNotFoundError(f"rattrapage impossible : {nom} introuvable dans photos/")
+
+
+def etat_dossier(nom: str, hist: list) -> tuple[bool, set]:
+    """(photos du dossier parues à 10 h ?, noms des vidéos déjà parues en Reel à 18 h)."""
+    matin = any(h.get("creneau") == "matin" and h.get("dossier") == nom and h.get("publie") for h in hist)
+    vues = {v for h in hist if h.get("creneau") == "soir" and h.get("dossier") == nom and h.get("publie")
+            for v in h.get("videos") or []}
+    return matin, vues
+
+
+def groupes_restants(fichiers: list, vues: set) -> list:
+    """Reels encore à publier : une vraie vidéo par Reel, puis les vues 3D ensemble (indices dans fichiers)."""
+    return [g for g in groupes_reels(fichiers) if not all(fichiers[i].name in vues for i in g)]
 
 
 def lire_consignes(note: str) -> tuple[str, dict]:
@@ -216,23 +238,29 @@ def main() -> int:
     force = os.environ.get("FORCE") == "1"
     maintenant = datetime.now(ZoneInfo(cfg.get("fuseau", "Europe/Paris")))
     aujourdhui = maintenant.date().isoformat()
+    creneau = os.environ.get("CRENEAU", "soir").strip().lower() or "soir"
+    if creneau not in ("matin", "soir"):
+        raise SystemExit(f"CRENEAU inconnu : {creneau} (matin ou soir)")
+    heure = int((cfg.get("heures") or {}).get(creneau, 10 if creneau == "matin" else cfg.get("heure_publication", 18)))
+    print(f"Créneau : {creneau} ({heure} h)")
 
     # Rattrapage : un format a échoué plus tôt aujourd'hui alors que d'autres sont passés
     # (ex. Story publiée, post refusé). Le lancement suivant ne republie que ce qui manque.
     max_rattrapages = int(cfg.get("max_rattrapages", 2))
     en_attente = None if test else next(
         (h for h in reversed(hist) if h.get("date") == aujourdhui and h.get("a_rattraper")
-         and h.get("rattrapages", 0) < max_rattrapages), None)
+         and h.get("creneau", "soir") == creneau and h.get("rattrapages", 0) < max_rattrapages), None)
 
     if not cfg.get("actif", True) and not (test or force):
         print("Agent désactivé dans config.yaml (actif: false).")
         return 0
     if not (test or force):
-        if maintenant.hour < int(cfg.get("heure_publication", 18)):
-            print(f"Il est {maintenant:%H:%M}, trop tôt : rien à faire.")
+        if maintenant.hour < heure:
+            print(f"Il est {maintenant:%H:%M}, trop tôt pour le créneau de {heure} h : rien à faire.")
             return 0
-        if not en_attente and any(h.get("date") == aujourdhui and h.get("publie") for h in hist):
-            print("Le post du jour est déjà publié.")
+        if not en_attente and any(h.get("date") == aujourdhui and h.get("publie")
+                                  and h.get("creneau", "soir") == creneau for h in hist):
+            print(f"La publication de {heure} h est déjà faite aujourd'hui.")
             return 0
     if not produits:
         print("Aucun produit actif dans produits.yaml.")
@@ -244,7 +272,38 @@ def main() -> int:
         print("::notice title=Contenu forcé::images IA (les photos de a_publier/ ne sont pas utilisées)")
     dossier_impose = os.environ.get("DOSSIER", "").strip() if (test or force) else ""
     dossier_impose = "" if dossier_impose.lower() == "suivant" else dossier_impose
-    suivant = None if (en_attente or forcer_ia) else prochaines_photos(dossier_impose)
+    # 10 h : le prochain dossier dont les photos ne sont pas encore parues (ses photos seulement).
+    # 18 h : le plus ancien dossier commencé à 10 h dont il reste une vidéo : la suivante (une par jour).
+    suivant, dossier_du_jour, produit_vise = None, None, None
+    if not (en_attente or forcer_ia):
+        candidats = elements_a_publier()
+        if dossier_impose:
+            candidats = [c for c in candidats if c[0].name.lower() == dossier_impose.lower()]
+            if not candidats:
+                raise SystemExit(f"« {dossier_impose} » introuvable dans photos/a_publier/")
+        for element_c, fichiers_c, note_c in candidats:
+            matin_fait, vues = etat_dossier(element_c.name, hist)
+            if creneau == "matin" and (dossier_impose or not matin_fait):
+                dossier_du_jour = element_c.name
+                photos_c = [f for f in fichiers_c if _est_image(f)]
+                if photos_c:
+                    suivant = (element_c, photos_c, note_c)
+                else:      # dossier sans photo : images IA sur son produit, en Story seulement
+                    produit_vise = (produit_du_dossier(element_c.name, produits) or {}).get("nom")
+                break
+            restants = groupes_restants(fichiers_c, vues)
+            if creneau == "soir" and restants and (dossier_impose or matin_fait):
+                dossier_du_jour = element_c.name
+                suivant = (element_c, [fichiers_c[i] for i in restants[0]], note_c)
+                break
+        if creneau == "soir" and not suivant:
+            # Pas de vidéo en attente : Reel d'images IA animées, sur le produit de la publication de ce matin.
+            matin_h = next((h for h in reversed(hist) if h.get("date") == aujourdhui
+                            and h.get("creneau") == "matin" and h.get("publie")), None)
+            if matin_h:
+                produit_vise = matin_h.get("produit")
+    if dossier_du_jour:
+        print(f"Dossier : {dossier_du_jour}" + ("" if suivant else f" (contenu IA{', ' + produit_vise if produit_vise else ''})"))
     fournisseurs_image = []
     cfg_video = cfg.get("video") or {}
     if en_attente:
@@ -253,9 +312,14 @@ def main() -> int:
         print(f"::notice title=Rattrapage::formats à republier : {', '.join(e['a_rattraper'])}")
         source, genre, produit_nom, pilier, contenu = e["source"], e["genre"], e.get("produit"), e.get("pilier"), e["contenu"]
         fournisseurs_image = e.get("images_ia") or []
+        dossier_du_jour = e.get("dossier")
         if source == "photo":
-            element, fichiers, note = element_publie(e["photo"])
+            element, fichiers, note = trouver_element(e["photo"])
             note, consignes = lire_consignes(note)
+            if creneau == "soir":         # la ou les vidéos de ce Reel
+                fichiers = [f for f in fichiers if f.name in (e.get("videos") or [])]
+            else:                         # les photos
+                fichiers = [f for f in fichiers if _est_image(f)]
             photos = [f for f in fichiers if _est_image(f)]
             videos = [f for f in fichiers if montage.est_video(f)]
             groupes = groupes_reels(fichiers)
@@ -311,6 +375,9 @@ def main() -> int:
         theme = post_inspiration(cfg, produits, hist)
         produit = None if theme else produit_le_moins_publie(produits, hist)
         choix = os.environ.get("PRODUIT", "auto")
+        vise = next((p for p in produits if p["nom"] == produit_vise), None) if produit_vise else None
+        if vise:                            # produit du dossier du jour (ou de la publication de ce matin)
+            theme, produit = None, vise
         if forcer_ia and choix != "auto":   # essai : produit imposé depuis le workflow
             imposes = [p for p in produits if p["nom"] == choix]
             if not imposes:
@@ -347,6 +414,7 @@ def main() -> int:
     # 2. Visuels : photos 4:5 pour le post Instagram, une vidéo 9:16 pour Story / Reel / TikTok
     temp = Path(tempfile.mkdtemp())
     dossier = RACINE / ("sortie" if test else "medias")
+    dossier.mkdir(parents=True, exist_ok=True)
     images_ig, images_tk = [], []
     for i, img in enumerate(images, 1):
         suffixe = "" if len(images) == 1 else f"_{i}"
@@ -428,52 +496,27 @@ def main() -> int:
               + (f", photos « {' / '.join(accroche_ecran)} »" if diaporama else ""))
     # Stories : d'abord les photos (s'il y a aussi une vidéo), puis la vidéo, découpée en parties de 59 s max.
     stories = ([diaporama] if diaporama else []) + montage.decouper(video, sortie_videos, 59)
-    print(f"Stories : {len(stories)} ({', '.join(f'{montage.infos_video(s)[0]:.0f} s' for s in stories)})")
-    # Reels (et brouillons TikTok) : UNIQUEMENT des vidéos, jamais de photo. Chaque Reel est pris dans le montage
-    # (texte et flou déjà faits) : une vraie vidéo, ou les vues 3D enchaînées ; limité à duree_max_reel.
-    # Les Stories gardent tout le montage (photos comprises).
+    if creneau == "matin":
+        print(f"Stories : {len(stories)} ({', '.join(f'{montage.infos_video(s)[0]:.0f} s' for s in stories)})")
+    # 18 h : UN Reel de 30 s max (une vraie vidéo, les vues 3D enchaînées ou les images IA animées), publié
+    # aussi en Story et sur TikTok. 10 h : pas de Reel ; le post (photos) et la Story (diaporama des photos).
     duree_reel = float(cfg_video.get("duree_max_reel", 90))
-    elements, debuts_el = (fichiers, debuts) if photos else (videos, debuts_videos)
-    if source != "photo" or not videos:
-        groupes = []
-    reels = []
-    if groupes and len(videos) == 1 and not photos:
-        reels = [montage.couper(video, video.with_name(video.stem + "_reel.mp4"), duree_reel)]
-    elif groupes and len(debuts_el) == len(elements):
-        t_tr, total = float(cfg_video.get("transition", 0.6)), montage.infos_video(video)[0]
-        pos = {f: i for i, f in enumerate(elements)}
-
-        def morceau(f, nom, fondus=True):
-            i = pos[f]
-            debut = debuts_el[i] + t_tr / 2 if i else 0.0                       # après le fondu d'entrée
-            fin = debuts_el[i + 1] - t_tr / 2 if i + 1 < len(elements) else total  # avant le fondu de sortie
-            return montage.extraire(video, video.with_name(nom), debut, fin - debut, fondus)
-        for k, g in enumerate(groupes, 1):
-            parts = [morceau(fichiers[i], f"{video.stem}_r{k}_{j}.mp4", len(g) == 1) for j, i in enumerate(g)]
-            if len(parts) > 1:      # vues 3D : enchaînées, une seule musique
-                suite = video.with_name(f"{video.stem}_r{k}.mp4")
-                montage.montage(parts, {}, suite, musique, cfg_video)
-                parts = [suite]
-            reels.append(montage.couper(parts[0], video.with_name(f"{video.stem}_reel{k}.mp4"), duree_reel))
+    reels = [montage.couper(video, video.with_name(video.stem + "_reel.mp4"), duree_reel)] if creneau == "soir" else []
     if reels:
-        print("Reels et TikTok : " + ", ".join(f"{r.name} ({montage.infos_video(r)[0]:.0f} s)" for r in reels))
-    if reels and reels_a_part_final(groupes, photos):
-        legende_reel = {str(r): l for r, (l, _) in zip(reels, leg["reels"])}
-        legende_tk = {str(r): l for r, (_, l) in zip(reels, leg["reels"])}
-    else:
-        legende_reel = {str(r): leg["video"] if photos else leg["post"] for r in reels}
-        legende_tk = {str(r): leg["tiktok"] for r in reels}
-    # Post sans photo : la vidéo elle-même. TikTok sans vidéo (photos ou images IA) : le diaporama.
-    video_reel = reels[0] if reels else montage.couper(video, video.with_name(video.stem + "_reel.mp4"), duree_reel)
-    videos_tk = reels or [video_reel]
-    legende_tk.setdefault(str(video_reel), leg["tiktok"])
+        stories = list(reels)
+        print(f"Reel, Story et TikTok : {reels[0].name} ({montage.infos_video(reels[0])[0]:.0f} s)")
+    legende_reel = {str(r): legende for r in reels}
+    legende_tk = {str(r): leg["tiktok"] for r in reels}
+    videos_tk = list(reels)
+    video_reel = reels[0] if reels else video
     cfg_ig = cfg.get("instagram", {})
     formats_ig = list(cfg_ig.get("formats", ["post", "reel", "story"]))
-    if "reel" in formats_ig and not reels:
-        formats_ig.remove("reel")              # pas de vidéo : pas de Reel (jamais de photos dans un Reel)
-    if not images_ig and "post" in formats_ig and "reel" in formats_ig:
-        # pas de photo : une seule vidéo = le post (Reel dans le fil) ; plusieurs = les Reels, sans post en double
-        formats_ig.remove("post" if len(reels) > 1 else "reel")
+    if creneau == "soir":
+        formats_ig = [f for f in formats_ig if f in ("reel", "story")]
+    else:
+        formats_ig = [f for f in formats_ig if f in ("post", "story")]
+        if source != "photo" or not images_ig:
+            formats_ig = [f for f in formats_ig if f != "post"]    # images IA : en Story seulement
     print(f"Formats Instagram pour ce contenu ({genre}) : {formats_ig}")
     if test:
         apercu = "Post Instagram :\n" + legende
@@ -506,7 +549,8 @@ def main() -> int:
         formats_ig = []
     elif reseaux == "instagram-post":         # rattrapage : uniquement le post du fil
         formats_ig = [f for f in formats_ig if f == "post"]
-    tiktok_actif = cfg.get("tiktok", {}).get("actif", True) and reseaux in ("tiktok", "tous")
+    tiktok_actif = (creneau == "soir" and cfg.get("tiktok", {}).get("actif", True)
+                    and reseaux in ("tiktok", "tous"))   # TikTok : le Reel de 18 h seulement
     if en_attente:                            # rattrapage : uniquement ce qui a échoué
         manquants = set(en_attente["a_rattraper"])
         formats_ig = [f for f in formats_ig if f"instagram_{f}" in manquants]
@@ -528,7 +572,9 @@ def main() -> int:
                 time.sleep(5)
 
     # 4. Publication : chaque format indépendamment, un échec n'empêche pas les autres
-    resultat = {"date": aujourdhui, "heure": f"{maintenant:%H:%M}", "source": source,
+    resultat = {"date": aujourdhui, "heure": f"{maintenant:%H:%M}", "creneau": creneau, "dossier": dossier_du_jour,
+                "videos": [f.name for f in videos] if (creneau == "soir" and source == "photo") else None,
+                "source": source,
                 "genre": genre, "pilier": pilier, "formule": contenu.get("formule"), "produit": produit_nom, "sujet": contenu.get("sujet"),
                 "photo": element.name if element else None, "images_ia": fournisseurs_image or None,
                 "musique": musique.name if musique else None,
@@ -646,13 +692,18 @@ def main() -> int:
     resultat["publie"] = bool(reussites)
     # Si une partie seulement est passée, le lancement suivant rattrape le reste (même contenu)
     resultat["a_rattraper"] = restants if reussites else []
-    if element and resultat["publie"]:
-        PUBLIEES.mkdir(parents=True, exist_ok=True)
-        a_ranger = [element] if element.is_dir() else [element, element.with_suffix(".txt")]
-        for f in a_ranger:
-            if f.exists():
-                shutil.move(str(f), PUBLIEES / f.name)
     hist.append(resultat)
+    # Dossier terminé (photos parues à 10 h et toutes ses vidéos en Reel) : rangé dans photos/publiees/.
+    a_publier_el = A_PUBLIER / dossier_du_jour if dossier_du_jour else None
+    if a_publier_el and resultat["publie"] and a_publier_el.exists():
+        matin_fait, vues = etat_dossier(dossier_du_jour, hist)
+        c = contenu_element(a_publier_el)
+        if matin_fait and not (c and groupes_restants(c[0], vues)):
+            PUBLIEES.mkdir(parents=True, exist_ok=True)
+            for f in ([a_publier_el] if a_publier_el.is_dir() else [a_publier_el, a_publier_el.with_suffix(".txt")]):
+                if f.exists():
+                    shutil.move(str(f), PUBLIEES / f.name)
+            print(f"{dossier_du_jour} : tout est paru, rangé dans photos/publiees/")
     enregistrer_historique(hist)
     nettoyer_medias(aujourdhui, int(cfg.get("medias_conservation_jours", 7)))
     commit_push(f"Post du {aujourdhui}" + (f" (échec : {', '.join(erreurs)})" if erreurs else ""))

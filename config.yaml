@@ -3,16 +3,18 @@
 # Le fichier est relu à chaque exécution.
 
 actif: false             # false = l'agent ne publie plus, sans toucher au workflow
-heure_publication: 18    # heure locale de publication
+heures:                  # heures locales des deux publications de main.py (l'astuce a la sienne plus bas)
+  matin: 10              # photos du dossier du jour : post + Story (images IA : Story seulement)
+  soir: 18               # Reel de 30 s max (vidéo du dossier, sinon images IA animées) + Story + TikTok
 medias_conservation_jours: 7   # les images de medias/ plus anciennes sont supprimées après chaque publication
-max_rattrapages: 2       # si un format échoue (ex. post refusé, Story passée), nouveaux essais aux passages suivants (19 h, 20 h)
+max_rattrapages: 2       # si un format échoue (ex. post refusé, Story passée), nouveaux essais aux passages suivants du créneau
 fuseau: Europe/Paris
 
 # Astuce du jour : un conseil technique court, en image (fond crème, texte rouge CeraMedi),
 # publié en post et en Story Instagram. Suit aussi « actif » ci-dessus.
 astuce:
   actif: false           # true = publication automatique de l'astuce chaque jour
-  heure: 11              # heure locale de publication
+  heure: 13              # heure locale de publication
   formats: [post, story]
   duree_story: 10         # la Story est une vidéo de l'astuce, avec une musique de musiques/
 
